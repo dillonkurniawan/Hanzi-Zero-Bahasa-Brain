@@ -75,6 +75,18 @@ class AuthenticationTests(unittest.TestCase):
             altered = token[:-1] + ("0" if token[-1] != "0" else "1")
             self.assertIsNone(Web_Server.read_session(altered))
 
+    def test_vercel_does_not_allow_development_password_defaults(self):
+        with patch.object(Web_Server, "IS_VERCEL", True), patch.dict(
+            os.environ, {}, clear=False
+        ):
+            os.environ.pop("ADMIN_PASSWORD", None)
+            os.environ.pop("LEARNER_PASSWORD", None)
+            os.environ.pop("USER001_PASSWORD", None)
+            self.assertIsNone(Web_Server.authenticate_account("admin", "admin"))
+            self.assertIsNone(
+                Web_Server.authenticate_account("user001", "user001")
+            )
+
     def test_admin_performance_roster_includes_all_ten_learners(self):
         with tempfile.TemporaryDirectory() as directory:
             db_path = Path(directory) / "learners.db"
