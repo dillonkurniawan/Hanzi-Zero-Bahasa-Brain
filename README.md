@@ -21,3 +21,16 @@ local data.
 The `.env` file is ignored by Git and must never be committed. If a key is ever exposed publicly, revoke it in Google AI Studio and create a replacement.
 
 For a deployed or shared installation, set `ADMIN_PASSWORD`, `LEARNER_PASSWORD`, or individual learner passwords such as `USER001_PASSWORD` in `.env` instead of relying on the development defaults.
+
+## Deploy on Vercel
+
+1. Import this GitHub repository into Vercel.
+2. Leave the framework preset as **Other**; `vercel.json` supplies the routing.
+3. In Project Settings → Environment Variables, add `GEMINI_API_KEY` as a Secret.
+4. Also add strong `ADMIN_PASSWORD`, `LEARNER_PASSWORD`, and `SESSION_SECRET` values.
+5. Deploy or redeploy the project.
+
+Vercel rebuilds clean SQLite databases from the published CSV sources inside
+the function's temporary writable directory. This makes the learning app run,
+but attempts and trained models are temporary and may reset after a cold start.
+Use an external PostgreSQL database for permanent multi-user records.

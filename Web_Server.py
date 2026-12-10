@@ -28,8 +28,12 @@ from __future__ import annotations
 
 import json
 import hmac
+import csv
+import base64
+import hashlib
 import os
 import random
+import re
 import secrets
 import sqlite3
 import subprocess
@@ -42,11 +46,27 @@ from copy import deepcopy
 from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, urlencode, urlparse
 
 PROJECT_DIR = Path(__file__).resolve().parent
 HTML_FILE = PROJECT_DIR / "app_config.html"
 MAIN_FILE = PROJECT_DIR / "Main.py"
+IS_VERCEL = bool(os.getenv("VERCEL"))
+RUNTIME_DIR = Path(
+    os.getenv(
+        "HANZI_RUNTIME_DIR",
+        "/tmp/hanzi-zero" if IS_VERCEL else str(PROJECT_DIR),
+    )
+)
+_RUNTIME_PATH_KEYS = {
+    "grammar_db",
+    "vocab_db",
+    "question_db",
+    "model_file",
+    "training_meta",
+    "llm_report",
+}
+_RUNTIME_INIT_LOCK = threading.Lock()
 
 # ---------------------------------------------------------------------
 # Default application settings
@@ -107,7 +127,209 @@ def default_config() -> dict:
 
 def ppath(config: dict, key: str, fallback: str) -> Path:
     name = config.get("paths", {}).get(key, fallback)
-    return PROJECT_DIR / name
+    base = RUNTIME_DIR if IS_VERCEL and key in _RUNTIME_PATH_KEYS else PROJECT_DIR
+    return base / name
+
+
+def _normalized_csv_headers(fieldnames):
+    headers = []
+    used = {}
+    for index, name in enumerate(fieldnames or []):
+        normalized = str(name).strip().lower().replace(" ", "_")
+        normalized = {"課": "lesson", "文法": "grammar"}.get(
+            normalized, normalized
+        )
+        normalized = normalized or f"column_{index + 1}"
+        count = used.get(normalized, 0) + 1
+        used[normalized] = count
+        if count > 1:
+            normalized = f"{normalized}_{count}"
+        headers.append(normalized)
+    return headers
+
+
+def _build_runtime_file(target: Path, builder) -> None:
+    """Publish a complete runtime database and never retain partial output."""
+    temporary = target.with_name(f".{target.name}.building")
+    if temporary.exists():
+        temporary.unlink()
+    try:
+        builder(temporary)
+        temporary.replace(target)
+    finally:
+        if temporary.exists():
+            temporary.unlink()
+
+
+def build_grammar_database(source_file: Path, database_file: Path) -> None:
+    """Build the legacy grammar database without copying local learner data."""
+    with source_file.open(encoding="utf-8-sig", newline="") as handle:
+        reader = csv.reader(handle)
+        raw_headers = next(reader)
+        headers = _normalized_csv_headers(raw_headers)
+        rows = [row + [""] * (len(headers) - len(row)) for row in reader]
+
+    database_file.parent.mkdir(parents=True, exist_ok=True)
+    with sqlite3.connect(database_file) as conn:
+        columns = ", ".join(f'"{name}" TEXT' for name in headers)
+        conn.execute(f"CREATE TABLE grammar_tenses ({columns})")
+        placeholders = ", ".join("?" for _ in headers)
+        conn.executemany(
+            f"INSERT INTO grammar_tenses VALUES ({placeholders})",
+            [row[: len(headers)] for row in rows],
+        )
+        conn.execute(
+            """
+            CREATE TABLE user_logs (
+                log_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id TEXT,
+                word_id INTEGER,
+                is_correct INTEGER,
+                response_time_sec REAL,
+                timestamp DATETIME DEFAULT CURRENT_TIMESTAMP
+            )
+            """
+        )
+
+
+def build_question_database(source_file: Path, database_file: Path) -> None:
+    """Build a clean question bank from the published CSV source."""
+    with source_file.open(encoding="utf-8-sig", newline="") as handle:
+        rows = list(csv.DictReader(handle))
+
+    levels = {}
+    question_rows = []
+    for row in rows:
+        label = str(row.get("level_label", "")).strip()
+        match = re.search(r"Level\s*(\d+)", label, flags=re.IGNORECASE)
+        level_id = int(match.group(1)) if match else int(
+            float(row.get("difficulty_score") or 1)
+        )
+        difficulty = float(row.get("difficulty_score") or level_id)
+        levels[level_id] = (label or f"Level {level_id}", difficulty)
+        question_rows.append(
+            (
+                row.get("question_id", "").strip(),
+                row.get("question_type", "").strip(),
+                row.get("section", "").strip(),
+                level_id,
+                difficulty,
+                row.get("question", "").strip(),
+                row.get("option_a", "").strip(),
+                row.get("option_b", "").strip(),
+                row.get("option_c", "").strip(),
+                row.get("option_d", "").strip(),
+                row.get("correct_answer", "").strip(),
+                row.get("explanation", "").strip(),
+                row.get("target_feature", "").strip(),
+                row.get("source_chapter", "").strip(),
+            )
+        )
+
+    database_file.parent.mkdir(parents=True, exist_ok=True)
+    with sqlite3.connect(database_file) as conn:
+        conn.executescript(
+            """
+            CREATE TABLE proficiency_levels (
+                level_id INTEGER PRIMARY KEY,
+                level_label TEXT NOT NULL,
+                difficulty_score REAL NOT NULL
+            );
+            CREATE TABLE questions (
+                question_id TEXT PRIMARY KEY,
+                question_type TEXT NOT NULL DEFAULT '',
+                section TEXT NOT NULL,
+                level_id INTEGER NOT NULL,
+                difficulty_score REAL NOT NULL,
+                question TEXT NOT NULL,
+                option_a TEXT NOT NULL,
+                option_b TEXT NOT NULL,
+                option_c TEXT NOT NULL,
+                option_d TEXT NOT NULL,
+                correct_answer TEXT NOT NULL,
+                explanation TEXT NOT NULL,
+                target_feature TEXT NOT NULL,
+                source_chapter TEXT,
+                FOREIGN KEY(level_id) REFERENCES proficiency_levels(level_id)
+            );
+            CREATE TABLE question_attempts (
+                attempt_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id TEXT NOT NULL,
+                question_id TEXT NOT NULL REFERENCES questions(question_id),
+                selected_answer TEXT NOT NULL,
+                is_correct INTEGER NOT NULL,
+                response_time_sec REAL NOT NULL,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            );
+            CREATE TABLE confucius_generated_assignments (
+                user_id TEXT NOT NULL,
+                word_id INTEGER NOT NULL,
+                question_id TEXT NOT NULL UNIQUE,
+                assigned_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                PRIMARY KEY (user_id, word_id),
+                FOREIGN KEY (question_id) REFERENCES questions(question_id)
+            );
+            """
+        )
+        conn.executemany(
+            "INSERT INTO proficiency_levels VALUES (?, ?, ?)",
+            [
+                (level_id, label, difficulty)
+                for level_id, (label, difficulty) in sorted(levels.items())
+            ],
+        )
+        conn.executemany(
+            """
+            INSERT INTO questions (
+                question_id, question_type, section, level_id,
+                difficulty_score, question, option_a, option_b, option_c,
+                option_d, correct_answer, explanation, target_feature,
+                source_chapter
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            question_rows,
+        )
+        conn.execute("CREATE INDEX idx_questions_level ON questions(level_id)")
+
+
+def ensure_runtime_assets() -> None:
+    """Create clean writable data files for a Vercel function instance."""
+    if not IS_VERCEL:
+        return
+    with _RUNTIME_INIT_LOCK:
+        RUNTIME_DIR.mkdir(parents=True, exist_ok=True)
+        config = default_config()
+        vocab_db = ppath(config, "vocab_db", "bahasa_book1_2.db")
+        grammar_db = ppath(config, "grammar_db", "bahasa_database.db")
+        question_db = ppath(
+            config, "question_db", "mandarin-questions-bank-4800.db"
+        )
+
+        if not vocab_db.is_file():
+            from Build_Book1_2_DB import build_database
+
+            _build_runtime_file(
+                vocab_db,
+                lambda temporary: build_database(
+                    source_file=str(PROJECT_DIR / "Bahasa_Word.csv"),
+                    db_file=str(temporary),
+                ),
+            )
+        if not grammar_db.is_file():
+            _build_runtime_file(
+                grammar_db,
+                lambda temporary: build_grammar_database(
+                    PROJECT_DIR / "Bahasa_Tense.csv", temporary
+                ),
+            )
+        if not question_db.is_file():
+            _build_runtime_file(
+                question_db,
+                lambda temporary: build_question_database(
+                    PROJECT_DIR / "mandarin-questions-bank-4800-v2.csv",
+                    temporary,
+                ),
+            )
 
 
 # ---------------------------------------------------------------------
@@ -156,6 +378,21 @@ def authenticate_account(username: str, password: str):
 
 
 def create_session(account: dict) -> str:
+    if IS_VERCEL:
+        payload = json.dumps(
+            {
+                "username": account["username"],
+                "role": account["role"],
+                "expires_at": time.time() + _SESSION_TTL_SECONDS,
+            },
+            separators=(",", ":"),
+        ).encode("utf-8")
+        encoded = base64.urlsafe_b64encode(payload).rstrip(b"=").decode("ascii")
+        signature = hmac.new(
+            _session_secret(), encoded.encode("ascii"), hashlib.sha256
+        ).hexdigest()
+        return f"{encoded}.{signature}"
+
     token = secrets.token_urlsafe(32)
     with _SESSION_LOCK:
         _SESSIONS[token] = {
@@ -168,6 +405,27 @@ def create_session(account: dict) -> str:
 def read_session(token: str):
     if not token:
         return None
+    if IS_VERCEL:
+        try:
+            encoded, signature = token.rsplit(".", 1)
+            expected = hmac.new(
+                _session_secret(), encoded.encode("ascii"), hashlib.sha256
+            ).hexdigest()
+            if not hmac.compare_digest(signature, expected):
+                return None
+            padding = "=" * (-len(encoded) % 4)
+            session = json.loads(
+                base64.urlsafe_b64decode(encoded + padding).decode("utf-8")
+            )
+            if float(session.get("expires_at", 0)) <= time.time():
+                return None
+            return {
+                "username": str(session["username"]),
+                "role": str(session["role"]),
+            }
+        except (ValueError, KeyError, TypeError, json.JSONDecodeError):
+            return None
+
     with _SESSION_LOCK:
         session = _SESSIONS.get(token)
         if session is None:
@@ -184,8 +442,20 @@ def read_session(token: str):
 def delete_session(token: str) -> None:
     if not token:
         return
+    if IS_VERCEL:
+        # Stateless sessions are ended by clearing the browser cookie.
+        return
     with _SESSION_LOCK:
         _SESSIONS.pop(token, None)
+
+
+def _session_secret() -> bytes:
+    value = (
+        os.getenv("SESSION_SECRET")
+        or os.getenv("ADMIN_PASSWORD")
+        or "hanzi-zero-local-development-only"
+    )
+    return value.encode("utf-8")
 
 
 def get_brain(force_reload=False):
@@ -1608,7 +1878,9 @@ class AppHandler(BaseHTTPRequestHandler):
                     headers={
                         "Set-Cookie": (
                             f"bb_session={token}; Path=/; HttpOnly; "
-                            f"SameSite=Strict; Max-Age={_SESSION_TTL_SECONDS}"
+                            f"SameSite=Strict; "
+                            f"{'Secure; ' if IS_VERCEL else ''}"
+                            f"Max-Age={_SESSION_TTL_SECONDS}"
                         )
                     },
                 )
@@ -1621,6 +1893,7 @@ class AppHandler(BaseHTTPRequestHandler):
                     headers={
                         "Set-Cookie": (
                             "bb_session=; Path=/; HttpOnly; SameSite=Strict; "
+                            f"{'Secure; ' if IS_VERCEL else ''}"
                             "Max-Age=0"
                         )
                     },
@@ -1787,8 +2060,8 @@ def main():
         print(f"ERROR: {HTML_FILE.name} was not found in {PROJECT_DIR}")
         raise SystemExit(1)
 
-    host = "127.0.0.1"
-    port = int(os.getenv("CHINESE_APP_PORT", "8000"))
+    host = os.getenv("HOST", "0.0.0.0" if IS_VERCEL else "127.0.0.1")
+    port = int(os.getenv("PORT", os.getenv("CHINESE_APP_PORT", "8000")))
 
     print("=" * 72)
     print("CHINESE LEARNING WEB APPLICATION")

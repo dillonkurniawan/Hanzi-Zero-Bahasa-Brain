@@ -1,0 +1,13 @@
+.env
+.env.*
+!.env.example
+.git/
+.vscode/
+__pycache__/
+tests/
+*.db
+*.joblib
+*.backup
+confucius_training_data.csv
+confucius_training_meta.json
+confucius_llm_training_report.txt
