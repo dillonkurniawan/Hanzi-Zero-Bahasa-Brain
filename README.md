@@ -30,6 +30,9 @@ For a deployed or shared installation, set `ADMIN_PASSWORD`, `LEARNER_PASSWORD`,
 4. Also add strong `ADMIN_PASSWORD`, `LEARNER_PASSWORD`, and `SESSION_SECRET` values.
 5. Deploy or redeploy the project.
 
+The development passwords are deliberately disabled on Vercel. Login remains
+locked until the Vercel password variables above are configured.
+
 Vercel rebuilds clean SQLite databases from the published CSV sources inside
 the function's temporary writable directory. This makes the learning app run,
 but attempts and trained models are temporary and may reset after a cold start.
