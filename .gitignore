@@ -1,0 +1,29 @@
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Python cache
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Local editor settings
+.vscode/
+*.code-workspace
+
+# Operating-system files
+.DS_Store
+
+# Local runtime files
+*.log
+*.db
+
+# Private learner-derived model and training artifacts
+confucius_model.joblib
+confucius_model.joblib.backup
+confucius_training_data.csv
+confucius_training_meta.json
+confucius_llm_training_report.txt

@@ -1,0 +1,4 @@
+user_id,word_id,is_correct,response_time_sec,quiz_type
+user001,1,1,3.2,imported
+user001,2,0,7.5,imported
+user001,2,1,4.1,imported

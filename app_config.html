@@ -1,0 +1,2719 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>中文 BahasaBrain</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎋</text></svg>">
+<style>
+/* ── Design Tokens (Duolingo-inspired palette) ── */
+:root {
+  --duo-green:     #58cc02;
+  --duo-green2:    #46a302;
+  --duo-blue:      #1cb0f6;
+  --duo-blue2:     #0994d1;
+  --duo-red:       #ff4b4b;
+  --duo-orange:    #ff9600;
+  --duo-purple:    #ce82ff;
+  --duo-yellow:    #ffc800;
+  --bg:            #f7f7f7;
+  --panel:         #ffffff;
+  --text:          #3c3c3c;
+  --muted:         #777777;
+  --border:        #e5e5e5;
+  --nav-bg:        #ffffff;
+  --nav-border:    #e5e5e5;
+  --header-bg:     #58cc02;
+  --shadow-sm:     0 2px 8px rgba(0,0,0,.08);
+  --shadow-md:     0 4px 20px rgba(0,0,0,.12);
+  --radius:        16px;
+  --radius-sm:     10px;
+  --font:          "Nunito", "Segoe UI", Arial, sans-serif;
+}
+
+/* ── Reset & Base ── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 16px; }
+body {
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--text);
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  min-height: 100dvh;
+}
+
+/* ── Header ── */
+header {
+  background: var(--header-bg);
+  color: #fff;
+  padding: 0 24px;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-shadow: 0 2px 0 rgba(0,0,0,.08);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+.header-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 22px;
+  font-weight: 900;
+  letter-spacing: -0.5px;
+  color: #fff;
+}
+.header-brand .brand-icon {
+  font-size: 30px;
+  line-height: 1;
+}
+.header-badges {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.badge {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(255,255,255,.2);
+  font-size: 11px;
+  font-weight: 700;
+  color: #fff;
+  backdrop-filter: blur(4px);
+  border: 1.5px solid rgba(255,255,255,.3);
+  white-space: nowrap;
+}
+.badge.ok  { background: rgba(0,0,0,.2); border-color: rgba(255,255,255,.25); }
+.badge.bad { background: rgba(255,75,75,.6); border-color: rgba(255,255,255,.2); }
+
+/* ── Bottom Nav (Duolingo style) ── */
+.bottom-nav {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 68px;
+  background: var(--nav-bg);
+  border-top: 2px solid var(--nav-border);
+  display: flex;
+  align-items: stretch;
+  z-index: 90;
+}
+.nav-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  padding: 6px 4px;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 700;
+  font-family: var(--font);
+  text-transform: uppercase;
+  letter-spacing: .4px;
+  transition: color .15s, background .15s;
+  border-radius: 0;
+  position: relative;
+}
+.nav-item .nav-icon { font-size: 22px; line-height: 1; }
+.nav-item.active { color: var(--duo-green2); }
+.nav-item.active::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 20%;
+  right: 20%;
+  height: 3px;
+  background: var(--duo-green);
+  border-radius: 0 0 4px 4px;
+}
+.nav-item:hover { background: #f0f0f0; }
+
+/* ── Main scroll area ── */
+main {
+  overflow-y: auto;
+  padding: 20px 16px 88px;  /* bottom padding for nav + confucius btn */
+  max-width: 860px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+/* ── Panels ── */
+.panel { display: none; }
+.panel.active { display: block; }
+
+/* ── Cards ── */
+.card {
+  background: var(--panel);
+  border: 2px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px;
+  box-shadow: var(--shadow-sm);
+}
+.card + .card { margin-top: 14px; }
+.card h3 { font-size: 17px; font-weight: 800; margin-bottom: 10px; color: var(--text); }
+.card p  { line-height: 1.6; }
+
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+
+/* ── Section heading ── */
+.section-title {
+  font-size: 22px;
+  font-weight: 900;
+  margin-bottom: 18px;
+  color: var(--text);
+}
+.section-sub {
+  font-size: 14px;
+  color: var(--muted);
+  margin-top: -14px;
+  margin-bottom: 18px;
+}
+
+/* ── KPI Stats ── */
+.kpi-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.kpi-card {
+  background: var(--panel);
+  border: 2px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px 12px;
+  text-align: center;
+  box-shadow: var(--shadow-sm);
+}
+.kpi-card .kpi-num {
+  font-size: 32px;
+  font-weight: 900;
+  line-height: 1;
+  margin-bottom: 4px;
+}
+.kpi-card .kpi-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .5px;
+  color: var(--muted);
+}
+.kpi-card.green .kpi-num { color: var(--duo-green2); }
+.kpi-card.blue  .kpi-num { color: var(--duo-blue2); }
+.kpi-card.orange .kpi-num { color: var(--duo-orange); }
+.kpi-card.purple .kpi-num { color: #9b59b6; }
+
+/* ── Buttons ── */
+button { font-family: var(--font); font-weight: 800; cursor: pointer; border: 0; }
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 13px 20px;
+  border-radius: var(--radius-sm);
+  font-size: 15px;
+  font-weight: 800;
+  transition: transform .1s, opacity .1s;
+  border: 0;
+  cursor: pointer;
+  width: 100%;
+  margin-top: 10px;
+  text-align: center;
+}
+.btn:active { transform: scale(.97); opacity: .9; }
+.btn-green  { background: var(--duo-green);  color: #fff; box-shadow: 0 4px 0 var(--duo-green2); }
+.btn-green:hover { background: var(--duo-green2); }
+.btn-blue   { background: var(--duo-blue);   color: #fff; box-shadow: 0 4px 0 var(--duo-blue2); }
+.btn-blue:hover  { background: var(--duo-blue2); }
+.btn-gray   { background: #e5e5e5; color: #444; box-shadow: 0 4px 0 #c5c5c5; }
+.btn-gray:hover  { background: #d5d5d5; }
+.btn-red    { background: var(--duo-red); color: #fff; box-shadow: 0 4px 0 #c93535; }
+.btn-sm { padding: 9px 16px; font-size: 13px; margin-top: 8px; }
+
+/* ── Topbar (User / Book / Chapter) ── */
+.topbar {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr auto;
+  gap: 10px;
+  margin-bottom: 20px;
+  background: var(--panel);
+  border: 2px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+  box-shadow: var(--shadow-sm);
+}
+label { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); display: block; margin-bottom: 5px; }
+input, select, textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 2px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: #fff;
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 14px;
+  font-weight: 700;
+  transition: border-color .15s;
+}
+input:focus, select:focus, textarea:focus {
+  outline: none;
+  border-color: var(--duo-blue);
+}
+
+/* ── Quiz area ── */
+.question-display {
+  font-size: 40px;
+  font-weight: 900;
+  text-align: center;
+  padding: 28px 16px;
+  background: linear-gradient(135deg, #f0f9ff, #e0f2fe);
+  border: 2px solid #bae6fd;
+  border-radius: var(--radius);
+  margin: 16px 0 8px;
+  letter-spacing: 2px;
+}
+.question-sub {
+  font-size: 14px;
+  color: var(--muted);
+  text-align: center;
+  margin-bottom: 16px;
+  font-weight: 700;
+}
+.options-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 14px;
+}
+.option-btn {
+  padding: 14px 16px;
+  border: 2.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: #fff;
+  text-align: center;
+  font-size: 15px;
+  font-weight: 700;
+  font-family: var(--font);
+  cursor: pointer;
+  transition: border-color .15s, background .15s, transform .1s;
+  color: var(--text);
+}
+.option-btn:hover:not(:disabled)  { border-color: var(--duo-blue); background: #f0faff; }
+.option-btn:active:not(:disabled) { transform: scale(.97); }
+.option-btn.correct { border-color: var(--duo-green); background: #f0fdf4; color: var(--duo-green2); }
+.option-btn.wrong   { border-color: var(--duo-red);   background: #fff1f2; color: var(--duo-red); }
+
+/* ── Result banner ── */
+.result-banner {
+  margin-top: 14px;
+  padding: 14px 16px;
+  border-radius: var(--radius-sm);
+  font-weight: 700;
+  font-size: 15px;
+  white-space: pre-wrap;
+}
+.result-banner.correct-banner { background: #f0fdf4; color: #15803d; border: 2px solid var(--duo-green); }
+.result-banner.wrong-banner   { background: #fff1f2; color: #b91c1c; border: 2px solid var(--duo-red); }
+.result-banner.neutral-banner { background: #f7f7f7; color: var(--text); border: 2px solid var(--border); }
+
+/* ── Console ── */
+pre.console {
+  background: #1a1a2e;
+  color: #e0e0ff;
+  padding: 14px;
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  min-height: 140px;
+  max-height: 320px;
+  overflow: auto;
+  white-space: pre-wrap;
+  margin-top: 12px;
+  font-family: "Fira Code", "Courier New", monospace;
+}
+
+/* ── Reading passage ── */
+.reading-passage {
+  white-space: pre-wrap;
+  line-height: 1.8;
+  padding: 14px;
+  background: #fffbeb;
+  border: 2px solid #fcd34d;
+  border-radius: var(--radius-sm);
+  margin: 10px 0;
+  font-size: 15px;
+}
+
+/* ── Connection notice ── */
+.conn-notice {
+  background: #fff7ed;
+  border: 2px solid var(--duo-orange);
+  border-radius: var(--radius-sm);
+  padding: 14px 16px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #9a3412;
+  margin-bottom: 16px;
+}
+
+/* ── Muted text ── */
+.muted { color: var(--muted); font-size: 13px; }
+
+/* ── Horizontal divider ── */
+hr { border: 0; border-top: 2px solid var(--border); margin: 22px 0; }
+
+/* ────────────────────────────────────────────────────
+   CONFUCIUS FLOATING CHAT WIDGET
+   Always visible: fixed bottom-right, above bottom nav
+──────────────────────────────────────────────────── */
+#confuciusBtn {
+  position: fixed;
+  right: 18px;
+  bottom: 80px;      /* sits above the bottom nav */
+  width: 62px;
+  height: 62px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #7c3aed, #9b59b6);
+  border: 3px solid #fff;
+  box-shadow: var(--shadow-md), 0 0 0 4px rgba(124,58,237,.15);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 26px;
+  cursor: pointer;
+  z-index: 200;
+  transition: transform .2s, box-shadow .2s;
+}
+#confuciusBtn:hover {
+  transform: scale(1.08);
+  box-shadow: var(--shadow-md), 0 0 0 8px rgba(124,58,237,.2);
+}
+#confuciusBtn .conf-pulse {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  border: 2.5px solid rgba(124,58,237,.4);
+  animation: conf-pulse 2s ease-out infinite;
+}
+@keyframes conf-pulse {
+  0%   { transform: scale(1);   opacity: .7; }
+  100% { transform: scale(1.6); opacity: 0; }
+}
+
+/* Confucius Chat Drawer */
+#confuciusDrawer {
+  position: fixed;
+  right: 12px;
+  bottom: 154px;
+  width: min(400px, calc(100vw - 24px));
+  background: var(--panel);
+  border: 2px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-md);
+  z-index: 201;
+  display: none;
+  flex-direction: column;
+  overflow: hidden;
+}
+#confuciusDrawer.open { display: flex; }
+
+.conf-drawer-header {
+  background: linear-gradient(135deg, #7c3aed, #9b59b6);
+  color: #fff;
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: space-between;
+}
+.conf-drawer-header .conf-title {
+  font-size: 15px;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.conf-close {
+  background: rgba(255,255,255,.2);
+  border: 0;
+  color: #fff;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  cursor: pointer;
+  font-size: 16px;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.conf-close:hover { background: rgba(255,255,255,.35); }
+
+.conf-mode-tabs {
+  display: flex;
+  border-bottom: 2px solid var(--border);
+  background: #fafafa;
+}
+.conf-tab {
+  flex: 1;
+  padding: 9px 4px;
+  background: transparent;
+  border: 0;
+  font-size: 10px;
+  font-weight: 800;
+  font-family: var(--font);
+  text-transform: uppercase;
+  letter-spacing: .4px;
+  color: var(--muted);
+  cursor: pointer;
+  transition: color .15s, border-bottom .15s;
+  border-bottom: 3px solid transparent;
+  margin-bottom: -2px;
+}
+.conf-tab.active { color: #7c3aed; border-bottom-color: #7c3aed; }
+
+.conf-chat-area {
+  height: 200px;
+  overflow-y: auto;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.conf-msg {
+  padding: 9px 12px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+  max-width: 90%;
+  white-space: pre-wrap;
+}
+.conf-msg.user-msg {
+  background: #ede9fe;
+  color: #4c1d95;
+  align-self: flex-end;
+  border-bottom-right-radius: 4px;
+}
+.conf-msg.ai-msg {
+  background: #f3f4f6;
+  color: var(--text);
+  align-self: flex-start;
+  border-bottom-left-radius: 4px;
+}
+.conf-msg.thinking {
+  color: var(--muted);
+  font-style: italic;
+}
+
+.conf-input-row {
+  padding: 10px 12px;
+  display: flex;
+  gap: 8px;
+  border-top: 2px solid var(--border);
+  background: #fafafa;
+}
+.conf-input-row input {
+  flex: 1;
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  border: 2px solid var(--border);
+  margin: 0;
+}
+.conf-input-row input:focus { border-color: #7c3aed; }
+.conf-send {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: #7c3aed;
+  border: 0;
+  color: #fff;
+  font-size: 16px;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background .15s;
+}
+.conf-send:hover { background: #6d28d9; }
+
+/* ── Responsive ── */
+@media (max-width: 640px) {
+  .topbar { grid-template-columns: 1fr; }
+  .question-display { font-size: 30px; padding: 20px 12px; }
+  .options-grid { grid-template-columns: 1fr; }
+  .kpi-row { grid-template-columns: 1fr 1fr; }
+  .header-badges { display: none; }
+}
+
+/* ── Quick-start cards on home ── */
+.preset-card {
+  background: var(--panel);
+  border: 2px solid var(--border);
+  border-radius: var(--radius);
+  padding: 22px;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color .15s, transform .15s, box-shadow .15s;
+  box-shadow: var(--shadow-sm);
+}
+.preset-card:hover {
+  border-color: var(--duo-green);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+.preset-card .preset-icon { font-size: 40px; margin-bottom: 10px; }
+.preset-card .preset-title { font-size: 17px; font-weight: 900; margin-bottom: 6px; }
+.preset-card .preset-desc  { font-size: 13px; color: var(--muted); line-height: 1.5; }
+
+/* ── Learner app refresh ── */
+:root {
+  --duo-green: #00c853;
+  --duo-green2: #00a844;
+  --duo-blue: #3478f6;
+  --duo-blue2: #2463d8;
+  --bg: #f2faf8;
+  --panel: #fff;
+  --text: #202b3c;
+  --muted: #647084;
+  --border: #e2e8eb;
+  --nav-bg: #fff;
+  --nav-border: #e2e8eb;
+  --header-bg: #fff;
+  --shadow-sm: 0 2px 8px rgba(27, 45, 59, .045);
+  --shadow-md: 0 8px 24px rgba(27, 45, 59, .12);
+  --radius: 16px;
+}
+
+body { background: linear-gradient(180deg, #f8fcff 0, var(--bg) 75%); }
+header {
+  color: var(--text);
+  border-bottom: 1px solid var(--border);
+  box-shadow: none;
+}
+.header-brand { color: var(--text); font-size: 20px; }
+.header-badges { gap: 8px; }
+.badge {
+  color: #48566b;
+  background: #f3f6f9;
+  border: 1px solid var(--border);
+  backdrop-filter: none;
+}
+.badge.ok { color: #078c42; background: #e9f9ef; border-color: #c9efd7; }
+.badge.bad { color: #c83232; background: #fff0f0; border-color: #f4d0d0; }
+
+main { padding-top: 16px; }
+.topbar {
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+}
+label { text-transform: none; letter-spacing: 0; }
+input, select, textarea {
+  border-width: 1px;
+  font-weight: 600;
+}
+.card, .kpi-card {
+  border-width: 1px;
+  box-shadow: var(--shadow-sm);
+}
+.section-title { font-size: 21px; }
+.kpi-row { gap: 10px; }
+.kpi-card { padding: 14px 10px; }
+.kpi-card .kpi-num { font-size: 27px; }
+.kpi-card .kpi-label { text-transform: none; letter-spacing: 0; }
+
+#home > .grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.preset-card {
+  min-height: 148px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 18px;
+  border: 0;
+  border-radius: 15px;
+  box-shadow: none;
+  color: #fff;
+  text-align: left;
+}
+.preset-card:nth-child(1) { background: linear-gradient(135deg, #ffb900, #ff7800); }
+.preset-card:nth-child(2) { background: linear-gradient(135deg, #bc28ec, #e00083); }
+.preset-card:nth-child(3) { background: linear-gradient(135deg, #3884ff, #2361ea); }
+.preset-card:nth-child(4) { background: linear-gradient(135deg, #00c853, #00a77b); }
+.preset-card:hover {
+  border-color: transparent;
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+.preset-card .preset-icon { font-size: 30px; margin-bottom: 8px; }
+.preset-card .preset-title { font-size: 16px; margin-bottom: 4px; }
+.preset-card .preset-desc { color: rgba(255,255,255,.92); font-size: 12px; }
+#home > .card { border-color: #dceee7; }
+
+.bottom-nav {
+  height: 72px;
+  border-top: 1px solid var(--nav-border);
+  box-shadow: 0 -3px 12px rgba(27, 45, 59, .035);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.nav-item {
+  gap: 4px;
+  color: #526075;
+  font-size: 10px;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.nav-item .nav-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 34px;
+  border-radius: 12px;
+  font-size: 20px;
+}
+.nav-item.active { color: #1762f5; }
+.nav-item.active::before { display: none; }
+.nav-item.active .nav-icon { background: #e3efff; }
+.nav-item:hover { background: transparent; }
+
+.question-display {
+  background: #f5f8fc;
+  border: 1px solid #e8edf4;
+  border-radius: 14px;
+  color: #172033;
+}
+.option-btn {
+  border-width: 1.5px;
+  border-radius: 13px;
+  text-align: left;
+  min-height: 54px;
+}
+.option-btn:hover:not(:disabled) { background: #f3f7ff; }
+.option-btn.correct { border-color: var(--duo-green); background: #edfbf2; }
+.option-btn.wrong { border-color: var(--duo-red); background: #fff2f2; }
+.result-banner { border-width: 1px; border-radius: 12px; }
+.btn { border-radius: 11px; }
+.btn-green { background: var(--duo-green); box-shadow: 0 3px 0 var(--duo-green2); }
+.btn-blue { background: var(--duo-blue); box-shadow: 0 3px 0 var(--duo-blue2); }
+.reading-passage { border-width: 1px; }
+.conn-notice { border-width: 1px; }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 3px solid rgba(52, 120, 246, .28);
+  outline-offset: 2px;
+}
+
+@media (max-width: 640px) {
+  header { height: 58px; padding: 0 14px; }
+  .header-brand { font-size: 18px; }
+  .header-brand .brand-icon { font-size: 25px; }
+  main { padding: 12px 10px 100px; }
+  .topbar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    padding: 12px;
+    margin-bottom: 16px;
+  }
+  .topbar > div:last-child { grid-column: 1 / -1; }
+  .topbar .btn { width: 100% !important; }
+  .kpi-row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .kpi-card { padding: 12px 8px; border-radius: 14px; }
+  #home > .grid { gap: 10px; }
+  .preset-card { min-height: 136px; padding: 14px; }
+  .preset-card .preset-icon { font-size: 27px; }
+  .preset-card .preset-title { font-size: 14px; }
+  .preset-card .preset-desc { font-size: 11px; }
+  .bottom-nav { height: 72px; }
+  .nav-item { padding: 4px 1px; font-size: 9px; }
+  .nav-item .nav-icon { width: 32px; height: 31px; font-size: 18px; }
+  .options-grid { grid-template-columns: 1fr; }
+}
+
+@media (min-width: 641px) {
+  header { height: 64px; }
+  main {
+    max-width: 1280px;
+    padding: 136px 24px 32px;
+  }
+  .topbar {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
+    align-items: end;
+  }
+  .bottom-nav {
+    position: fixed;
+    inset: 64px 0 auto;
+    height: 58px;
+    justify-content: center;
+    padding: 0 20px;
+    border-top: 0;
+    border-bottom: 1px solid var(--nav-border);
+  }
+  .nav-item {
+    flex: 0 1 144px;
+    flex-direction: row;
+    gap: 8px;
+    min-width: 78px;
+    height: 100%;
+    padding: 8px 12px;
+    border-radius: 0;
+    font-size: 12px;
+  }
+  .nav-item .nav-icon {
+    width: auto;
+    height: auto;
+    background: transparent !important;
+    font-size: 19px;
+  }
+  .nav-item.active::before {
+    display: block;
+    top: auto;
+    bottom: 0;
+    left: 18%;
+    right: 18%;
+    height: 3px;
+    background: #3478f6;
+  }
+}
+
+@media (min-width: 641px) and (max-width: 900px) {
+  main { padding-right: 18px; padding-left: 18px; }
+  .topbar { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .nav-item { flex-basis: 110px; padding-right: 8px; padding-left: 8px; }
+}
+
+/* ── 2026 warm learning experience ────────────────────────── */
+:root {
+  --duo-green: #16866f;
+  --duo-green2: #0f6d5b;
+  --duo-blue: #4568dc;
+  --duo-blue2: #354fb1;
+  --duo-red: #dc5a58;
+  --duo-orange: #ed8a4c;
+  --duo-purple: #8067c8;
+  --bg: #f5f3ed;
+  --panel: rgba(255,255,255,.88);
+  --text: #24332f;
+  --muted: #71807b;
+  --border: rgba(36,51,47,.10);
+  --nav-bg: rgba(250,249,245,.92);
+  --nav-border: rgba(36,51,47,.08);
+  --header-bg: rgba(250,249,245,.88);
+  --shadow-sm: 0 8px 30px rgba(48, 66, 59, .07);
+  --shadow-md: 0 20px 55px rgba(48, 66, 59, .15);
+  --radius: 22px;
+  --radius-sm: 14px;
+  --conf-font-size: 15px;
+}
+
+html { scroll-behavior: smooth; }
+body {
+  background:
+    radial-gradient(circle at 8% 7%, rgba(229,151,105,.13), transparent 28rem),
+    radial-gradient(circle at 92% 34%, rgba(37,139,114,.12), transparent 32rem),
+    var(--bg);
+  letter-spacing: -.01em;
+}
+body::before {
+  content: "學";
+  position: fixed;
+  right: -2vw;
+  top: 18vh;
+  color: rgba(21,112,91,.035);
+  font: 700 min(36vw, 460px)/1 Georgia, "Times New Roman", serif;
+  pointer-events: none;
+  z-index: -1;
+}
+
+header {
+  height: 76px;
+  padding: 0 clamp(18px, 4vw, 54px);
+  background: var(--header-bg);
+  border-bottom: 1px solid var(--nav-border);
+  backdrop-filter: blur(20px) saturate(150%);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+}
+.header-brand { gap: 12px; }
+.header-brand .brand-icon {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  background: #173f36;
+  border-radius: 14px;
+  font-size: 23px;
+  box-shadow: 0 7px 18px rgba(23,63,54,.18);
+}
+.brand-copy { display: flex; flex-direction: column; line-height: 1.08; }
+.brand-name { font-size: 18px; font-weight: 900; }
+.brand-tagline { margin-top: 4px; color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.header-badges { gap: 6px; }
+.badge { padding: 6px 10px; border: 0; font-weight: 800; }
+.badge.ok { background: #e6f4ee; color: #17715e; }
+.badge.bad { background: #fae9e6; color: #ad4b46; }
+
+main { max-width: 1180px; }
+.panel { animation: panel-in .28s ease both; }
+@keyframes panel-in {
+  from { opacity: 0; transform: translateY(7px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.bottom-nav { backdrop-filter: blur(18px) saturate(140%); -webkit-backdrop-filter: blur(18px) saturate(140%); }
+.nav-item { color: #74817d; font-weight: 800; }
+.nav-item:hover { color: #173f36; }
+.nav-item.active { color: #135f50; }
+.nav-item.active .nav-icon { background: #dcefe8 !important; }
+
+.topbar {
+  background: rgba(255,255,255,.76);
+  border: 1px solid rgba(255,255,255,.9);
+  border-radius: 20px;
+  box-shadow: 0 12px 36px rgba(43,64,57,.07);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+label { color: #66736f; font-size: 11px; font-weight: 850; }
+input, select, textarea {
+  min-height: 44px;
+  background: rgba(248,248,245,.92);
+  border: 1px solid rgba(36,51,47,.11);
+  border-radius: 12px;
+  color: #263632;
+}
+input:hover, select:hover, textarea:hover { border-color: rgba(22,134,111,.35); }
+input:focus, select:focus, textarea:focus {
+  border-color: #16866f;
+  box-shadow: 0 0 0 4px rgba(22,134,111,.10);
+}
+
+.welcome-hero {
+  position: relative;
+  min-height: 240px;
+  margin-bottom: 18px;
+  padding: clamp(28px, 5vw, 52px);
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(180px, .7fr);
+  align-items: center;
+  gap: 24px;
+  color: #fff;
+  background:
+    radial-gradient(circle at 90% 10%, rgba(255,218,164,.25), transparent 17rem),
+    linear-gradient(125deg, #143f36 0%, #1b6a58 58%, #26886e 100%);
+  border-radius: 30px;
+  box-shadow: 0 22px 60px rgba(24,84,70,.20);
+}
+.welcome-hero::after {
+  content: "中文";
+  position: absolute;
+  right: -18px;
+  bottom: -42px;
+  color: rgba(255,255,255,.065);
+  font: 800 160px/1 Georgia, serif;
+  letter-spacing: -.16em;
+  pointer-events: none;
+}
+.hero-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 13px;
+  padding: 6px 10px;
+  background: rgba(255,255,255,.11);
+  border: 1px solid rgba(255,255,255,.14);
+  border-radius: 999px;
+  color: #d9f3ea;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+}
+.welcome-hero h1 { max-width: 650px; font-size: clamp(30px, 5vw, 51px); line-height: 1.02; letter-spacing: -.045em; }
+.welcome-hero p { max-width: 610px; margin-top: 14px; color: rgba(255,255,255,.76); font-size: 15px; line-height: 1.65; }
+.hero-actions { display: flex; gap: 10px; margin-top: 22px; flex-wrap: wrap; }
+.hero-action {
+  min-height: 44px;
+  padding: 0 17px;
+  border-radius: 13px;
+  background: #f5c879;
+  color: #243b33;
+  box-shadow: 0 7px 18px rgba(0,0,0,.14);
+  transition: transform .18s, box-shadow .18s;
+}
+.hero-action.secondary { color: #fff; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.18); box-shadow: none; }
+.hero-action:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(0,0,0,.17); }
+.hero-glyph {
+  position: relative;
+  z-index: 1;
+  justify-self: center;
+  display: grid;
+  place-items: center;
+  width: 150px;
+  aspect-ratio: 1;
+  border: 1px solid rgba(255,255,255,.16);
+  border-radius: 50%;
+  background: rgba(255,255,255,.08);
+  box-shadow: inset 0 0 0 12px rgba(255,255,255,.035);
+  font: 500 74px/1 Georgia, serif;
+}
+.hero-glyph small { position: absolute; bottom: 21px; font: 700 10px/1 var(--font); letter-spacing: .18em; color: #f7d99c; }
+
+.kpi-row { margin-bottom: 18px; }
+.kpi-card {
+  position: relative;
+  overflow: hidden;
+  min-height: 105px;
+  padding: 20px 18px;
+  text-align: left;
+  background: rgba(255,255,255,.78);
+  border: 1px solid rgba(255,255,255,.94);
+  border-radius: 20px;
+  box-shadow: var(--shadow-sm);
+}
+.kpi-card::after { content: ""; position: absolute; inset: auto -24px -34px auto; width: 85px; height: 85px; border-radius: 50%; background: currentColor; opacity: .06; }
+.kpi-card .kpi-num { font-size: 30px; letter-spacing: -.04em; }
+.kpi-card .kpi-label { margin-top: 8px; color: #7b8783; font-size: 11px; font-weight: 800; }
+.kpi-card.green .kpi-num { color: #17705f; }
+.kpi-card.blue .kpi-num { color: #4963bf; }
+.kpi-card.orange .kpi-num { color: #c86d3d; }
+.kpi-card.purple .kpi-num { color: #755ab2; }
+
+.section-title { margin-bottom: 14px; color: #22322e; font-size: clamp(24px, 3vw, 32px); letter-spacing: -.035em; }
+.section-sub { max-width: 760px; margin-top: -8px; color: #71807b; line-height: 1.65; }
+.card {
+  background: rgba(255,255,255,.84);
+  border: 1px solid rgba(255,255,255,.96);
+  border-radius: 22px;
+  box-shadow: var(--shadow-sm);
+}
+
+#home > .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.preset-card {
+  position: relative;
+  min-height: 178px;
+  padding: 22px;
+  overflow: hidden;
+  align-items: flex-start;
+  justify-content: flex-end;
+  border: 1px solid rgba(36,51,47,.07);
+  border-radius: 22px;
+  background: #fff !important;
+  color: var(--text);
+  box-shadow: 0 8px 28px rgba(43,64,57,.06);
+  appearance: none;
+}
+.preset-card::after { content: "↗"; position: absolute; right: 17px; top: 16px; display: grid; place-items: center; width: 29px; height: 29px; border-radius: 50%; background: rgba(36,51,47,.06); color: #53635e; font-size: 14px; }
+.preset-card::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 5px; background: var(--card-accent, #16866f); opacity: .82; }
+.preset-card:nth-child(1) { --card-accent: #e19454; }
+.preset-card:nth-child(2) { --card-accent: #8067c8; background: linear-gradient(145deg, #fff, #f7f3ff) !important; }
+.preset-card:nth-child(3) { --card-accent: #5674d8; }
+.preset-card:nth-child(4) { --card-accent: #16866f; }
+.preset-card:nth-child(5) { --card-accent: #d0a44e; }
+.preset-card:hover { border-color: rgba(22,134,111,.18); transform: translateY(-4px); box-shadow: 0 18px 40px rgba(43,64,57,.12); }
+.preset-card .preset-icon { margin-bottom: auto; font-size: 30px; filter: saturate(.85); }
+.preset-card .preset-title { color: #263632; font-size: 16px; text-align: left; }
+.preset-card .preset-desc { color: #75827e; font-size: 12px; text-align: left; }
+.tip-card { display: flex; align-items: center; gap: 16px; background: linear-gradient(135deg, rgba(255,250,235,.9), rgba(255,255,255,.88)); border-color: rgba(212,166,77,.15); }
+.tip-card h3 { white-space: nowrap; margin: 0; }
+
+.btn { min-height: 44px; border-radius: 13px; box-shadow: none !important; transition: transform .18s, box-shadow .18s, filter .18s; }
+.btn:hover { transform: translateY(-1px); filter: saturate(1.08); box-shadow: 0 8px 20px rgba(43,64,57,.12) !important; }
+.btn:active { transform: translateY(0) scale(.985); }
+.btn-green { background: #16866f; }
+.btn-blue { background: #4e69c8; }
+.btn-gray { background: #ebece8; color: #43514d; }
+
+.question-display {
+  padding: clamp(28px, 5vw, 52px) 20px;
+  background: linear-gradient(145deg, #f3eee2, #faf8f1);
+  border: 1px solid rgba(135,111,70,.12);
+  border-radius: 24px;
+  color: #24332f;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(34px, 6vw, 54px);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.8);
+}
+.question-sub { line-height: 1.65; }
+.option-btn {
+  min-height: 60px;
+  padding: 15px 18px;
+  background: rgba(255,255,255,.92);
+  border: 1px solid rgba(36,51,47,.12);
+  border-radius: 15px;
+  box-shadow: 0 4px 13px rgba(43,64,57,.035);
+}
+.option-btn:hover:not(:disabled) { border-color: #2a917b; background: #f0faf6; transform: translateY(-2px); }
+.reading-passage { background: #fbf5e8; border-color: rgba(197,151,75,.20); border-radius: 17px; }
+.result-banner { border-radius: 15px; }
+
+#confuciusBtn { right: 22px; width: 58px; height: 58px; background: linear-gradient(145deg, #654eb0, #8872cd); border: 4px solid rgba(255,255,255,.9); }
+#confuciusDrawer { border: 1px solid rgba(36,51,47,.10); border-radius: 24px; box-shadow: 0 28px 75px rgba(38,48,45,.22); }
+.conf-drawer-header { background: linear-gradient(135deg, #4f3d8f, #7e68c5); padding: 17px 18px; }
+.conf-msg { border-radius: 16px; font-size: var(--conf-font-size); line-height: 1.65; }
+.conf-msg.ai-msg { background: #f1f0eb; }
+.conf-msg.user-msg { background: #e7e0f8; }
+#confuciusDrawer {
+  width: min(460px, calc(100vw - 28px));
+  height: min(610px, calc(100vh - 180px));
+  min-width: 340px;
+  min-height: 390px;
+  max-width: calc(100vw - 24px);
+  max-height: calc(100vh - 120px);
+  resize: both;
+}
+.conf-chat-area { flex: 1; height: auto; min-height: 0; padding: 16px; }
+.conf-header-actions { display: flex; align-items: center; gap: 5px; }
+.conf-size-control {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: rgba(255,255,255,.15);
+  color: #fff;
+  font-size: 12px;
+}
+.conf-size-control:hover { background: rgba(255,255,255,.27); }
+.conf-resize-hint { padding: 7px 13px; background: #f7f6f2; border-top: 1px solid var(--border); color: var(--muted); font-size: 10px; text-align: right; }
+
+@media (min-width: 641px) {
+  main { padding: 96px 24px 44px; }
+  .bottom-nav {
+    inset: 76px 0 auto;
+    height: 64px;
+    background: var(--nav-bg);
+  }
+  .nav-item { height: 46px; margin: 8px 3px; padding: 8px 14px; border-radius: 13px; }
+  .nav-item.active { background: #e5f1ec; }
+  .nav-item.active::before { display: none; }
+}
+
+@media (max-width: 850px) {
+  #home > .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .welcome-hero { grid-template-columns: 1fr; }
+  .hero-glyph { display: none; }
+}
+
+@media (max-width: 640px) {
+  body::before { display: none; }
+  header { height: 64px; padding: 0 14px; }
+  .header-brand .brand-icon { width: 36px; height: 36px; border-radius: 11px; font-size: 19px; }
+  .brand-name { font-size: 16px; }
+  .brand-tagline { display: none; }
+  main { padding: 14px 11px 98px; }
+  .welcome-hero { min-height: 225px; padding: 28px 23px; border-radius: 24px; }
+  .welcome-hero h1 { font-size: 32px; }
+  .welcome-hero p { font-size: 13px; }
+  .hero-actions { margin-top: 18px; }
+  .hero-action { flex: 1; padding: 0 12px; font-size: 12px; }
+  .topbar { border-radius: 18px; }
+  .kpi-card { min-height: 92px; padding: 16px 14px; }
+  .kpi-card .kpi-num { font-size: 25px; }
+  #home > .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .preset-card { min-height: 162px; padding: 16px; }
+  .preset-card:nth-child(5) { grid-column: 1 / -1; min-height: 130px; }
+  .preset-card .preset-icon { font-size: 26px; }
+  .tip-card { align-items: flex-start; flex-direction: column; gap: 8px; }
+  .bottom-nav { background: rgba(252,251,247,.95); }
+  #confuciusBtn { right: 14px; bottom: 82px; }
+}
+
+/* ── Local sign-in ─────────────────────────────────────────── */
+body.auth-locked > header,
+body.auth-locked > main,
+body.auth-locked > .bottom-nav,
+body.auth-locked > #confuciusBtn,
+body.auth-locked > #confuciusDrawer { display: none !important; }
+.login-gate {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: 22px;
+  background:
+    radial-gradient(circle at 18% 14%, rgba(238,185,114,.22), transparent 28rem),
+    radial-gradient(circle at 82% 84%, rgba(43,139,113,.22), transparent 30rem),
+    #f4f1e9;
+}
+body:not(.auth-locked) > .login-gate { display: none; }
+.login-shell {
+  width: min(920px, 100%);
+  min-height: 560px;
+  display: grid;
+  grid-template-columns: 1.05fr .95fr;
+  overflow: hidden;
+  background: rgba(255,255,255,.91);
+  border: 1px solid rgba(255,255,255,.96);
+  border-radius: 30px;
+  box-shadow: 0 32px 90px rgba(39,61,54,.18);
+}
+.login-art {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 44px;
+  color: #fff;
+  background:
+    radial-gradient(circle at 85% 15%, rgba(255,223,168,.25), transparent 18rem),
+    linear-gradient(145deg, #153f36, #267760);
+}
+.login-art::after {
+  content: "學";
+  position: absolute;
+  right: -12px;
+  bottom: -54px;
+  color: rgba(255,255,255,.07);
+  font: 800 245px/1 Georgia, serif;
+}
+.login-mark { position: relative; z-index: 1; display: flex; align-items: center; gap: 12px; font-size: 18px; font-weight: 900; }
+.login-mark span { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; background: rgba(255,255,255,.13); }
+.login-copy { position: relative; z-index: 1; }
+.login-copy h1 { max-width: 360px; font-size: clamp(34px, 5vw, 49px); line-height: 1.02; letter-spacing: -.045em; }
+.login-copy p { max-width: 360px; margin-top: 16px; color: rgba(255,255,255,.72); line-height: 1.65; }
+.login-form-wrap { display: grid; align-content: center; padding: clamp(32px, 6vw, 62px); }
+.login-form-wrap h2 { font-size: 30px; letter-spacing: -.035em; }
+.login-form-wrap > p { margin: 9px 0 28px; color: var(--muted); line-height: 1.55; }
+.login-form { display: grid; gap: 17px; }
+.login-form input { min-height: 50px; background: #f7f7f3; }
+.login-form .btn { min-height: 50px; margin-top: 4px; }
+.login-error { min-height: 20px; color: #b44442; font-size: 13px; font-weight: 750; }
+.login-note { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--border); color: var(--muted); font-size: 12px; line-height: 1.55; }
+.session-chip { display: flex; align-items: center; justify-content: flex-end; gap: 10px; min-height: 44px; }
+.session-avatar { display: grid; place-items: center; width: 37px; height: 37px; border-radius: 12px; background: #e4f2ec; color: #176d5c; font-weight: 900; }
+.session-copy { min-width: 0; }
+.session-copy small { display: block; color: var(--muted); font-size: 10px; font-weight: 750; }
+.session-copy strong { display: block; max-width: 110px; overflow: hidden; text-overflow: ellipsis; font-size: 13px; }
+.logout-btn { min-height: 36px; padding: 0 12px; border-radius: 11px; background: #eeefeb; color: #56635f; font-size: 12px; }
+.logout-btn:hover { background: #e2e5df; }
+.training-target-bar {
+  display: grid;
+  grid-template-columns: minmax(220px, 1fr) auto;
+  align-items: end;
+  gap: 14px;
+  margin-bottom: 16px;
+  padding: 18px;
+  background: linear-gradient(135deg, #edf7f3, #f8fbf9);
+  border: 1px solid rgba(22,134,111,.12);
+  border-radius: 18px;
+}
+.performance-card { margin-bottom: 16px; overflow: hidden; }
+.performance-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.performance-table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 15px; }
+.performance-table { width: 100%; border-collapse: collapse; min-width: 640px; }
+.performance-table th, .performance-table td { padding: 12px 14px; text-align: left; border-bottom: 1px solid var(--border); font-size: 13px; }
+.performance-table th { background: #f5f6f2; color: var(--muted); font-size: 10px; letter-spacing: .05em; text-transform: uppercase; }
+.performance-table tbody tr:last-child td { border-bottom: 0; }
+.performance-table tbody tr:hover { background: #f8fbf9; }
+.learner-name { font-weight: 900; color: #263632; }
+.performance-meter { width: 120px; height: 7px; overflow: hidden; background: #e8ebe6; border-radius: 999px; }
+.performance-meter span { display: block; height: 100%; background: linear-gradient(90deg, #d69a56, #16866f); border-radius: inherit; }
+.performance-status { display: inline-flex; padding: 5px 9px; border-radius: 999px; background: #eff1ed; color: #68736f; font-size: 10px; font-weight: 850; }
+.performance-status.strong { background: #e4f3ed; color: #176d5b; }
+.performance-status.developing { background: #fff2d9; color: #9a671d; }
+.performance-status.review { background: #fae9e6; color: #aa4845; }
+
+@media (min-width: 641px) {
+  .topbar { grid-template-columns: minmax(180px,1fr) minmax(180px,1fr) auto auto; }
+}
+@media (max-width: 640px) {
+  .login-shell { min-height: auto; grid-template-columns: 1fr; }
+  .login-art { min-height: 200px; padding: 27px; }
+  .login-copy h1 { margin-top: 34px; font-size: 31px; }
+  .login-copy p { display: none; }
+  .login-form-wrap { padding: 30px 26px; }
+  .login-form-wrap h2 { font-size: 25px; }
+  .refresh-slot, .session-slot { grid-column: 1 / -1; }
+  .session-chip { justify-content: space-between; }
+  #confuciusDrawer {
+    right: 8px;
+    bottom: 150px;
+    width: calc(100vw - 16px);
+    height: min(570px, calc(100vh - 175px));
+    min-width: 0;
+    min-height: 340px;
+    resize: none;
+  }
+  .conf-resize-hint { display: none; }
+  .training-target-bar { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body class="auth-locked">
+
+<section id="loginGate" class="login-gate" aria-label="Sign in">
+  <div class="login-shell">
+    <div class="login-art">
+      <div class="login-mark"><span>🎋</span> BahasaBrain 中文</div>
+      <div class="login-copy">
+        <h1>Your Mandarin journey, kept personal.</h1>
+        <p>Sign in to continue your practice, preserve your progress, and receive recommendations made for you.</p>
+      </div>
+    </div>
+    <div class="login-form-wrap">
+      <h2>Welcome back</h2>
+      <p>Enter your assigned learner account (user001–user010) to continue.</p>
+      <form id="loginForm" class="login-form">
+        <div>
+          <label for="loginUsername">Username</label>
+          <input id="loginUsername" name="username" autocomplete="username" required autofocus>
+        </div>
+        <div>
+          <label for="loginPassword">Password</label>
+          <input id="loginPassword" name="password" type="password" autocomplete="current-password" required>
+        </div>
+        <div id="loginError" class="login-error" role="alert"></div>
+        <button id="loginButton" type="submit" class="btn btn-green">Sign in →</button>
+      </form>
+      <p class="login-note">This is a private local learning app. Your session stays on this computer and expires when the server restarts or after 12 hours.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════ HEADER ══════════════ -->
+<header>
+  <div class="header-brand">
+    <span class="brand-icon">🎋</span>
+    <span class="brand-copy">
+      <span class="brand-name">BahasaBrain 中文</span>
+      <span class="brand-tagline">Mandarin, one win at a time</span>
+    </span>
+  </div>
+  <div class="header-badges">
+    <span id="serverBadge" class="badge">Server…</span>
+    <span id="brainBadge"  class="badge">Brain…</span>
+    <span id="geminiBadge" class="badge">Gemini…</span>
+    <span id="modelBadge"  class="badge">ML…</span>
+  </div>
+</header>
+
+<!-- ══════════════ MAIN CONTENT ══════════════ -->
+<main>
+  <div id="connectionNotice" class="conn-notice" hidden></div>
+
+  <!-- Global Book / Chapter selector -->
+  <div class="topbar">
+    <input id="userId" type="hidden" value="">
+    <div>
+      <label>Book</label>
+      <select id="bookSelect"><option value="all">All Books</option></select>
+    </div>
+    <div>
+      <label>Chapter</label>
+      <select id="chapterSelect"><option value="all">All Chapters</option></select>
+    </div>
+    <div class="refresh-slot" style="align-self:end">
+      <button class="btn btn-green btn-sm" style="margin-top:0" onclick="refreshAll()">🔄 Refresh</button>
+    </div>
+    <div class="session-slot">
+      <div class="session-chip">
+        <span class="session-avatar" id="sessionAvatar">你</span>
+        <span class="session-copy"><small>Signed in</small><strong id="sessionName">—</strong></span>
+        <button type="button" class="logout-btn" onclick="logout()">Sign out</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── HOME ── -->
+  <section id="home" class="panel active">
+    <div class="welcome-hero">
+      <div>
+        <div class="hero-eyebrow">✦ Your Mandarin journey</div>
+        <h1>Make one small breakthrough today.</h1>
+        <p>Practice what matters now. Confucius learns from your pace, revisits weak words, and keeps every session focused.</p>
+        <div class="hero-actions">
+          <button type="button" class="hero-action" onclick="startPreset('smart')">Start smart practice</button>
+          <button type="button" class="hero-action secondary" onclick="openTab('materials')">Continue reading</button>
+        </div>
+      </div>
+      <div class="hero-glyph" aria-hidden="true">學<small>LEARN</small></div>
+    </div>
+
+    <div class="kpi-row">
+      <div class="kpi-card green">
+        <div class="kpi-num" id="kpiAttempts">0</div>
+        <div class="kpi-label">Attempts</div>
+      </div>
+      <div class="kpi-card blue">
+        <div class="kpi-num" id="kpiAccuracy">0%</div>
+        <div class="kpi-label">Accuracy</div>
+      </div>
+      <div class="kpi-card orange">
+        <div class="kpi-num" id="kpiTime">-</div>
+        <div class="kpi-label">Avg Speed (s)</div>
+      </div>
+      <div class="kpi-card purple">
+        <div class="kpi-num" id="kpiModel" style="font-size:16px; line-height:1.3; padding-top:4px">-</div>
+        <div class="kpi-label">ML Model</div>
+      </div>
+    </div>
+
+    <div class="grid" style="margin-bottom:20px">
+      <button type="button" class="preset-card" onclick="startPreset('standard')">
+        <div class="preset-icon">📚</div>
+        <div class="preset-title">Standard Practice</div>
+        <div class="preset-desc">Random vocabulary from your selected book &amp; chapter.</div>
+      </button>
+      <button type="button" class="preset-card" onclick="startPreset('smart')">
+        <div class="preset-icon">🧠</div>
+        <div class="preset-title">Smart Practice · Confucius</div>
+        <div class="preset-desc">Confucius picks words based on your mastery, spacing &amp; predicted success.</div>
+      </button>
+      <button type="button" class="preset-card" onclick="openTab('knowledge'); switchQuestionMode('postTest');">
+        <div class="preset-icon">📋</div>
+        <div class="preset-title">Post-Test Assessment</div>
+        <div class="preset-desc">15 Traditional Chinese questions with reading passages (Sections A, B, C, D).</div>
+      </button>
+      <button type="button" class="preset-card" onclick="openTab('knowledge'); switchQuestionMode('bank');">
+        <div class="preset-icon">📝</div>
+        <div class="preset-title">Question Bank by Chapter</div>
+        <div class="preset-desc">Practice 4,800 Mandarin questions filtered by chapter &amp; proficiency level.</div>
+      </button>
+      <button type="button" class="preset-card" onclick="openTab('materials')">
+        <div class="preset-icon">📖</div>
+        <div class="preset-title">Reading Materials &amp; Chapters</div>
+        <div class="preset-desc">Study passages &amp; vocabulary from each chapter.</div>
+      </button>
+    </div>
+
+    <div class="card tip-card">
+      <h3>🚀 Getting Started</h3>
+      <p>Choose a book and chapter above, or practice questions by proficiency level. AI Buddy (Confucius 🤖) is always available using the purple button — ask him anything, even mid-quiz!</p>
+      <p class="muted" style="margin-top:8px">If the server is offline, run <code>python3 Menu.py</code> from the terminal.</p>
+    </div>
+  </section>
+
+  <!-- ── VOCABULARY GAME ── -->
+  <section id="vocab" class="panel">
+    <div class="section-title">📚 Vocabulary Game</div>
+    <div class="card">
+      <div style="display:flex; gap:10px; align-items:flex-end">
+        <div style="flex:1">
+          <label>Quiz Mode</label>
+          <select id="vocabType">
+            <option value="meaning">Guess Meaning</option>
+            <option value="pinyin">Guess Pinyin</option>
+          </select>
+        </div>
+        <button class="btn btn-green" style="width:auto; margin-top:0; padding:10px 20px" onclick="newVocabQuestion()">New Question ▶</button>
+      </div>
+      <div id="vocabQuestionArea"></div>
+    </div>
+  </section>
+
+  <!-- ── ADAPTIVE AI ── -->
+  <section id="adaptive" class="panel">
+    <div class="section-title">🧠 Adaptive AI Practice</div>
+    <p class="section-sub">Confucius local AI finds your best next practice from mastery, recent mistakes, recall speed, spacing, and predicted success. Gemini refines the choice when connected; offline practice keeps working, and saved answers improve future training.</p>
+    <div class="card">
+      <button class="btn btn-green" onclick="newAdaptiveQuestion()">Get Adaptive Question ▶</button>
+      <div id="adaptiveQuestionArea"></div>
+    </div>
+  </section>
+
+  <!-- ── KNOWLEDGE & POST-TEST QUESTIONS ── -->
+  <section id="knowledge" class="panel">
+    <div class="section-title">📝 Questions &amp; Assessments</div>
+    <p class="section-sub">Practice Mandarin questions by Chapter &amp; Proficiency Level, or take the 15-Question Post-Test Assessment.</p>
+
+    <!-- Sub-navigation modes -->
+    <div style="display:flex; gap:10px; margin-bottom:16px; flex-wrap:wrap">
+      <button id="btnModePostTest" class="btn btn-blue btn-sm" style="width:auto; margin-top:0" onclick="switchQuestionMode('postTest')">📋 Post-Test Assessment (15 Qs)</button>
+      <button id="btnModeBank" class="btn btn-gray btn-sm" style="width:auto; margin-top:0" onclick="switchQuestionMode('bank')">🎯 Question Bank by Chapter &amp; Level (4,800 Qs)</button>
+      <button id="btnModeGenerated" class="btn btn-gray btn-sm" style="width:auto; margin-top:0" onclick="switchQuestionMode('generated')">🧠 Confucius New Questions</button>
+    </div>
+
+    <!-- Mode 1: Post-Test Assessment -->
+    <div id="postTestContainer" class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px">
+        <div>
+          <h3 style="margin-bottom:4px">📋 Post-Test Assessment (繁體中文 · Traditional Chinese)</h3>
+          <p class="muted" style="font-size:13px">15 questions covering Vocabulary, Grammar &amp; Structure, and 2 Reading Passages from Book 1.</p>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap">
+          <button class="btn btn-green btn-sm" style="width:auto; margin-top:0" onclick="startPostTest()">▶ Start / Restart Test</button>
+          <button id="btnToggleAllQuestions" class="btn btn-blue btn-sm" style="width:auto; margin-top:0" onclick="togglePostTestAllView()">📄 View All 15 Questions</button>
+        </div>
+      </div>
+
+      <!-- Test progress bar and stats -->
+      <div id="postTestHeader" style="background:#f0f9ff; border:1.5px solid #bae6fd; border-radius:12px; padding:12px 16px; margin-bottom:16px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px">
+        <span id="postTestSectionLabel" style="font-weight:800; color:#0369a1">Section A: Vocabulary &amp; Meaning</span>
+        <span id="postTestCounter" class="muted" style="font-weight:700">Question 1 of 15</span>
+        <span id="postTestScoreBadge" class="badge" style="background:#0284c7; color:#fff">Score: 0 / 15</span>
+      </div>
+
+      <!-- Reading passage container (visible when questions 11-15 or when needed) -->
+      <div id="postTestReadingArea" style="display:none; margin-bottom:16px"></div>
+
+      <!-- Single Question Area -->
+      <div id="postTestSingleArea"></div>
+
+      <!-- All Questions Overview Area (hidden by default, toggled via button) -->
+      <div id="postTestAllArea" style="display:none; margin-top:20px"></div>
+    </div>
+
+    <!-- Mode 2: Question Bank by Chapter & Level -->
+    <div id="questionBankContainer" class="card" style="display:none">
+      <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); align-items:end">
+        <div>
+          <label for="knowledgeLevel">Proficiency level</label>
+          <select id="knowledgeLevel"></select>
+        </div>
+        <div>
+          <label for="knowledgeSection">Question section</label>
+          <select id="knowledgeSection"><option value="all">All sections</option></select>
+        </div>
+        <div>
+          <label for="knowledgeChapter">Chapter / Source</label>
+          <select id="knowledgeChapter"><option value="all">All Chapters</option></select>
+        </div>
+        <button id="nextKnowledgeQuestion" class="btn btn-green" style="margin-top:0" onclick="newKnowledgeQuestion()">Start / Next Question ▶</button>
+      </div>
+      <p id="knowledgeProgress" class="muted" style="margin:14px 0 0">0 answered · 0 correct</p>
+      <div id="knowledgeQuestionArea"></div>
+    </div>
+
+    <div id="generatedQuestionContainer" class="card" style="display:none">
+      <p class="muted" style="margin-bottom:14px">
+        Confucius uses your selected book and chapter plus your practice history to choose vocabulary from the project database.
+        New questions are checked against the saved question bank and project CSVs. Gemini writes the question when available;
+        Confucius uses a local database-based generator when Gemini is offline.
+      </p>
+      <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); align-items:end">
+        <div>
+          <label for="generatedLevel">Proficiency level</label>
+          <select id="generatedLevel"></select>
+        </div>
+        <button id="nextGeneratedQuestion" class="btn btn-green" style="margin-top:0" onclick="newKnowledgeQuestion(true)">Ask Confucius for a New Question ▶</button>
+      </div>
+      <p id="generatedKnowledgeProgress" class="muted" style="margin:14px 0 0">0 answered · 0 correct</p>
+      <div id="generatedKnowledgeQuestionArea"></div>
+    </div>
+  </section>
+
+  <!-- ── READING MATERIALS ── -->
+  <section id="materials" class="panel">
+    <div class="section-title">📖 Reading Materials</div>
+    <p class="section-sub">Study passages and vocabulary from each chapter. Quiz answers are saved to your learner history.</p>
+    <div style="display:flex; gap:10px; align-items:center; margin-bottom:14px">
+      <p id="materialsCount" class="muted" style="flex:1">Select a book or chapter to load materials.</p>
+      <button class="btn btn-blue" style="width:auto; padding:10px 18px; margin-top:0" onclick="loadReadingMaterials()">Load Materials</button>
+    </div>
+    <div id="readingMaterialsList" class="grid"></div>
+    <hr>
+    <div class="section-title" style="font-size:18px">Chapter Study</div>
+    <p id="chapterStudyCount" class="muted" style="margin-bottom:14px">Loading…</p>
+    <div id="chapterStudyList" class="grid"></div>
+  </section>
+
+  <!-- ── AI TRAINING ── -->
+  <section id="training" class="panel">
+    <div class="section-title">⚙️ AI / ML Training Centre</div>
+    <p class="section-sub">The ML model learns from vocabulary attempts. Gemini training reports also include saved knowledge-question results.</p>
+    <div class="card performance-card">
+      <div class="performance-heading">
+        <div>
+          <h3 style="margin-bottom:4px">Learner performance</h3>
+          <p class="muted">Live progress for user001 through user010.</p>
+        </div>
+        <button class="btn btn-gray btn-sm" style="width:auto; margin:0" onclick="loadAdminPerformance()">Refresh data</button>
+      </div>
+      <div class="performance-table-wrap">
+        <table class="performance-table">
+          <thead><tr><th>Learner</th><th>Attempts</th><th>Accuracy</th><th>Average speed</th><th>Progress</th><th>Status</th><th>Training</th></tr></thead>
+          <tbody id="learnerPerformanceRows"><tr><td colspan="7">Loading learner performance…</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="training-target-bar">
+      <div>
+        <label for="trainingUser">Training target</label>
+        <select id="trainingUser"><option value="all">All learners (shared model)</option></select>
+      </div>
+      <p class="muted">Choose one learner for personalised training and a Gemini report, or use everyone to improve the shared model.</p>
+    </div>
+    <div class="grid">
+      <div class="card">
+        <h3>🏋️ Force Training</h3>
+        <p class="muted">Train now using the learner's real logs.</p>
+        <button class="btn btn-green" onclick="runTraining('force', false)">Train ML Now</button>
+      </div>
+      <div class="card">
+        <h3>🤖 Train + Gemini Report</h3>
+        <p class="muted">Gemini analyses your metrics after training.</p>
+        <button class="btn btn-blue" onclick="runTraining('force', true)">Train + LLM Report</button>
+      </div>
+      <div class="card">
+        <h3>⏱ Auto Training</h3>
+        <p class="muted">ML auto-training starts after this many new vocabulary answers. Knowledge-question results are included in Gemini reports.</p>
+        <label>Min new attempts</label>
+        <input id="minNewAttempts" type="number" value="20" min="1">
+        <button class="btn btn-gray" onclick="runTraining('auto', false)">Check & Train Now</button>
+      </div>
+      <div class="card">
+        <h3>♻️ Reload Champion</h3>
+        <p class="muted">Reload the latest <code>confucius_model.joblib</code> into Brain.py.</p>
+        <button class="btn btn-gray" onclick="reloadModel()">Reload Model</button>
+      </div>
+    </div>
+    <h3 style="margin:20px 0 6px; font-weight:900">Training Console</h3>
+    <pre id="trainingConsole" class="console">Training output will appear here.</pre>
+  </section>
+
+  <!-- ── CONNECTION & DATA ── -->
+  <section id="about" class="panel">
+    <div class="section-title">🔗 Connection &amp; Data</div>
+    <div class="grid">
+      <div class="card">
+        <h3>📦 Vocabulary DB</h3>
+        <p id="vocabDbStatus">Checking…</p>
+        <p class="muted" id="vocabDbPath"></p>
+      </div>
+      <div class="card">
+        <h3>📦 Grammar DB</h3>
+        <p id="grammarDbStatus">Checking…</p>
+        <p class="muted" id="grammarDbPath"></p>
+      </div>
+      <div class="card">
+        <h3>📝 Knowledge Question DB</h3>
+        <p id="questionDbStatus">Checking…</p>
+        <p class="muted" id="questionDbPath"></p>
+      </div>
+      <div class="card">
+        <h3>🧠 Brain.py</h3>
+        <p id="brainStatus">Checking Brain…</p>
+        <p class="muted" id="brainError"></p>
+        <p class="muted">Provides adaptive practice, learner profiles, attempt logging, and AI Buddy.</p>
+      </div>
+      <div class="card">
+        <h3>✨ Gemini API</h3>
+        <p id="geminiConnectionStatus">Checking Gemini…</p>
+        <p class="muted" id="geminiConnectionError"></p>
+        <button id="testGeminiButton" class="btn btn-blue" onclick="testGeminiConnection()">Test Gemini Connection</button>
+        <p class="muted" style="margin-top:8px">Keep the API key only in <code>.env</code>.</p>
+      </div>
+      <div class="card">
+        <h3>📄 Main.py</h3>
+        <p id="mainStatus">Checking…</p>
+        <p class="muted" id="mainPath"></p>
+      </div>
+      <div class="card">
+        <h3>🖥 Web Server</h3>
+        <p>Start with <code>python3 Open_Config_UI.py</code></p>
+        <p class="muted">Terminal menu: <code>python3 Menu.py</code></p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- ══════════════ BOTTOM NAV ══════════════ -->
+<nav class="bottom-nav" role="tablist">
+  <button class="nav-item active" data-tab="home"      role="tab">
+    <span class="nav-icon">🏠</span>Home
+  </button>
+  <button class="nav-item" data-tab="vocab"    role="tab">
+    <span class="nav-icon">📚</span>Vocab
+  </button>
+  <button class="nav-item" data-tab="adaptive" role="tab">
+    <span class="nav-icon">🧠</span>AI
+  </button>
+  <button class="nav-item" data-tab="knowledge" role="tab">
+    <span class="nav-icon">📝</span>Questions
+  </button>
+  <button class="nav-item" data-tab="materials" role="tab">
+    <span class="nav-icon">📖</span>Read
+  </button>
+  <button class="nav-item" data-tab="training" role="tab">
+    <span class="nav-icon">⚙️</span>Train
+  </button>
+  <button class="nav-item" data-tab="about"    role="tab">
+    <span class="nav-icon">🔗</span>Info
+  </button>
+</nav>
+
+<!-- ══════════════ CONFUCIUS FLOATING CHAT ══════════════ -->
+<button id="confuciusBtn" onclick="toggleConfucius()" title="Ask Confucius">
+  <span class="conf-pulse"></span>
+  🧙
+</button>
+
+<div id="confuciusDrawer" role="dialog" aria-label="Confucius AI Buddy">
+  <div class="conf-drawer-header">
+    <div class="conf-title">🧙 Confucius — AI Buddy</div>
+    <div class="conf-header-actions">
+      <button class="conf-size-control" onclick="adjustConfText(-1)" title="Smaller text" aria-label="Smaller AI text">A−</button>
+      <button class="conf-size-control" onclick="adjustConfText(1)" title="Larger text" aria-label="Larger AI text">A+</button>
+      <button class="conf-close" onclick="toggleConfucius()" aria-label="Close AI Buddy">✕</button>
+    </div>
+  </div>
+  <div class="conf-mode-tabs">
+    <button class="conf-tab active" data-mode="chat">💬 Chat</button>
+    <button class="conf-tab" data-mode="word">🔤 Word</button>
+    <button class="conf-tab" data-mode="sentence">✏️ Sentence</button>
+    <button class="conf-tab" data-mode="coaching">📊 Coach</button>
+  </div>
+
+  <!-- Chat mode -->
+  <div id="confMode-chat" class="conf-chat-area">
+    <div class="conf-msg ai-msg">你好！I am Confucius, your Mandarin AI guide. Ask me anything about Chinese!</div>
+  </div>
+  <div id="confInput-chat" class="conf-input-row">
+    <input id="confChatInput" placeholder="Ask anything…" onkeydown="if(event.key==='Enter') confSend('chat')">
+    <button class="conf-send" onclick="confSend('chat')">➤</button>
+  </div>
+
+  <!-- Word mode -->
+  <div id="confMode-word" class="conf-chat-area" style="display:none">
+    <div class="conf-msg ai-msg">Type a Chinese word or character and I'll explain it with a mnemonic!</div>
+  </div>
+  <div id="confInput-word" class="conf-input-row" style="display:none">
+    <input id="confWordInput" placeholder="例如: 學校" onkeydown="if(event.key==='Enter') confSend('word')">
+    <button class="conf-send" onclick="confSend('word')">➤</button>
+  </div>
+
+  <!-- Sentence mode -->
+  <div id="confMode-sentence" class="conf-chat-area" style="display:none">
+    <div class="conf-msg ai-msg">Write a sentence in Mandarin and I'll check it for you!</div>
+  </div>
+  <div id="confInput-sentence" class="conf-input-row" style="display:none">
+    <input id="confSentInput" placeholder="我去學校明天…" onkeydown="if(event.key==='Enter') confSend('sentence')">
+    <button class="conf-send" onclick="confSend('sentence')">➤</button>
+  </div>
+
+  <!-- Coaching mode -->
+  <div id="confMode-coaching" class="conf-chat-area" style="display:none">
+    <div class="conf-msg ai-msg">Click below to get a personalised coaching report based on your learning history!</div>
+  </div>
+  <div id="confInput-coaching" class="conf-input-row" style="display:none">
+    <button class="btn btn-green" style="width:100%; margin:0; padding:10px" onclick="confSend('coaching')">📊 Get Coaching Report</button>
+  </div>
+  <div class="conf-resize-hint">Drag the lower-right corner to resize</div>
+</div>
+
+
+<!-- ══════════════ JAVASCRIPT ══════════════ -->
+<script>
+'use strict';
+
+let currentVocab    = null;
+let currentAdaptive = null;
+let knowledgeStartedAt = null;
+let knowledgeSession = { answered: 0, correct: 0 };
+let confMode        = 'chat';
+let currentSession  = null;
+
+const $ = id => document.getElementById(id);
+
+// ── API helper ──────────────────────────────────────────────
+async function api(path, options = {}) {
+  if (window.location.protocol === 'file:') {
+    throw new Error('Opened as a local file. Start with python3 Open_Config_UI.py and use http://127.0.0.1:8000');
+  }
+  let response;
+  try {
+    response = await fetch(path, {
+      headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
+      ...options
+    });
+  } catch {
+    throw new Error('Cannot reach the learning server. Start it with python3 Open_Config_UI.py.');
+  }
+  let data;
+  try { data = await response.json(); }
+  catch { throw new Error(`Invalid response from server (${response.status})`); }
+  if (!response.ok || data.ok === false) {
+    const details = [data.error, data.stdout, data.stderr].filter(Boolean).join('\n');
+    throw new Error(details || `HTTP ${response.status}`);
+  }
+  return data;
+}
+
+// ── Helpers ──────────────────────────────────────────────────
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+}
+function userId()       { return currentSession?.username || $('userId').value.trim() || 'user001'; }
+function selectedBook() { return $('bookSelect').value; }
+function selectedChapter() { return $('chapterSelect').value; }
+
+function showConnectionError(message) {
+  const n = $('connectionNotice');
+  n.textContent = message + ' Browser features need the local web server. Use python3 Menu.py for the terminal fallback.';
+  if (window.location.protocol === 'file:') n.textContent += ' Start with python3 Open_Config_UI.py.';
+  n.hidden = false;
+}
+
+// ── Navigation ───────────────────────────────────────────────
+function openTab(tabId) {
+  document.querySelectorAll('.nav-item').forEach(btn => {
+    const active = btn.dataset.tab === tabId;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-selected', String(active));
+  });
+  document.querySelectorAll('.panel').forEach(panel => {
+    panel.classList.toggle('active', panel.id === tabId);
+  });
+}
+
+document.querySelectorAll('.nav-item').forEach(btn => {
+  btn.addEventListener('click', () => {
+    openTab(btn.dataset.tab);
+    if (btn.dataset.tab === 'adaptive' && !$('adaptiveQuestionArea').querySelector('.option-btn')) {
+      newAdaptiveQuestion();
+    }
+    if (btn.dataset.tab === 'materials') {
+      loadReadingMaterials();
+      loadChapterStudy();
+    }
+    if (btn.dataset.tab === 'knowledge') loadKnowledgeQuestionFilters();
+    if (btn.dataset.tab === 'training') loadAdminPerformance();
+  });
+});
+
+function startPreset(preset) {
+  if (preset === 'smart') { openTab('adaptive'); newAdaptiveQuestion(); return; }
+  openTab('vocab');
+  newVocabQuestion();
+}
+
+// ── Status / KPI ──────────────────────────────────────────────
+async function loadStatus() {
+  try {
+    const d = await api('/api/status');
+    $('serverBadge').textContent = 'Server ✅';
+    $('serverBadge').className = 'badge ok';
+    $('brainBadge').textContent  = d.brain_ready  ? 'Brain ✅'  : 'Brain ❌';
+    $('brainBadge').className    = 'badge ' + (d.brain_ready  ? 'ok' : 'bad');
+    $('geminiBadge').textContent = d.gemini_ready ? `Gemini ✅ ${d.gemini_model}` : 'Gemini ❌';
+    $('geminiBadge').className   = 'badge ' + (d.gemini_ready ? 'ok' : 'bad');
+    $('modelBadge').textContent  = d.model_ready  ? 'ML ✅'     : 'ML untrained';
+    $('modelBadge').className    = 'badge ' + (d.model_ready  ? 'ok' : '');
+    $('kpiModel').textContent    = d.model_ready  ? 'Loaded'    : 'Fallback';
+    $('brainStatus').textContent = d.brain_ready  ? 'Available' : 'Unavailable';
+    $('brainError').textContent  = d.brain_error  || '';
+    $('geminiConnectionStatus').textContent = d.gemini_ready ? `Connected · ${d.gemini_model}` : 'Offline';
+    $('geminiConnectionError').textContent  = d.gemini_error || '';
+    $('mainStatus').textContent  = d.main.available ? 'Available' : 'Not found';
+    $('mainPath').textContent    = d.main.path;
+    $('vocabDbStatus').textContent   = d.databases.vocabulary.available ? 'Available' : 'Not found';
+    $('vocabDbPath').textContent     = d.databases.vocabulary.path;
+    $('grammarDbStatus').textContent = d.databases.grammar.available   ? 'Available' : 'Not found';
+    $('grammarDbPath').textContent   = d.databases.grammar.path;
+    $('questionDbStatus').textContent = d.databases.questions.available ? 'Available' : 'Not found';
+    $('questionDbPath').textContent   = d.databases.questions.path;
+    $('connectionNotice').hidden = true;
+  } catch (e) {
+    ['serverBadge','brainBadge','geminiBadge','modelBadge'].forEach(id => {
+      $(id).textContent = id === 'serverBadge' ? 'Server ❌' : '—';
+      $(id).className   = 'badge ' + (id === 'serverBadge' ? 'bad' : '');
+    });
+    showConnectionError(e.message);
+  }
+}
+
+async function testGeminiConnection() {
+  const btn = $('testGeminiButton');
+  btn.disabled = true;
+  btn.textContent = 'Testing…';
+  $('geminiConnectionStatus').textContent = 'Testing…';
+  $('geminiConnectionError').textContent  = '';
+  try {
+    const r = await api('/api/gemini-test', { method:'POST', body:'{}' });
+    $('geminiConnectionStatus').textContent = `Connected · ${r.gemini_model}`;
+    $('geminiBadge').textContent = `Gemini ✅ ${r.gemini_model}`;
+    $('geminiBadge').className   = 'badge ok';
+  } catch (e) {
+    $('geminiConnectionStatus').textContent = 'Connection failed';
+    $('geminiConnectionError').textContent  = e.message;
+    $('geminiBadge').textContent = 'Gemini ❌';
+    $('geminiBadge').className   = 'badge bad';
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Test Gemini Connection';
+  }
+}
+
+async function loadBooks() {
+  const d = await api('/api/books');
+  const s = $('bookSelect');
+  s.innerHTML = '<option value="all">All Books</option>';
+  d.books.forEach(b => s.insertAdjacentHTML('beforeend', `<option value="${b.book}">${esc(b.name)}</option>`));
+}
+async function loadChapters() {
+  const d = await api(`/api/chapters?book=${encodeURIComponent(selectedBook())}`);
+  const s = $('chapterSelect');
+  s.innerHTML = '<option value="all">All Chapters</option>';
+  d.chapters.forEach(ch => {
+    const val = typeof ch === 'object' && ch !== null ? ch.chapter : ch;
+    const label = typeof ch === 'object' && ch !== null ? (ch.display_name || `Chapter ${ch.chapter}`) : `Chapter ${ch}`;
+    s.insertAdjacentHTML('beforeend', `<option value="${val}">${esc(label)}</option>`);
+  });
+}
+$('bookSelect').addEventListener('change', async () => {
+  await loadChapters();
+  if ($('materials').classList.contains('active')) { loadReadingMaterials(); loadChapterStudy(); }
+});
+$('chapterSelect').addEventListener('change', () => {
+  if ($('materials').classList.contains('active')) { loadReadingMaterials(); loadChapterStudy(); }
+});
+
+async function loadUserKpis() {
+  const d = await api('/api/users');
+  if (currentSession?.role === 'admin') {
+    const attempts = d.users.reduce((sum, user) => sum + user.attempts, 0);
+    const weightedAccuracy = attempts
+      ? d.users.reduce((sum, user) => sum + user.accuracy * user.attempts, 0) / attempts
+      : 0;
+    const timedAttempts = d.users.reduce((sum, user) =>
+      sum + (user.average_response_time == null ? 0 : user.attempts), 0);
+    const weightedTime = timedAttempts
+      ? d.users.reduce((sum, user) => sum + (user.average_response_time || 0) * user.attempts, 0) / timedAttempts
+      : null;
+    $('kpiAttempts').textContent = attempts;
+    $('kpiAccuracy').textContent = `${(weightedAccuracy * 100).toFixed(1)}%`;
+    $('kpiTime').textContent = weightedTime == null ? '-' : weightedTime.toFixed(2);
+    return;
+  }
+  const u = d.users.find(x => x.user_id === userId());
+  $('kpiAttempts').textContent = u ? u.attempts : 0;
+  $('kpiAccuracy').textContent = u ? `${(u.accuracy * 100).toFixed(1)}%` : '0%';
+  $('kpiTime').textContent = (u && u.average_response_time != null) ? u.average_response_time.toFixed(2) : '-';
+}
+
+function learnerStatus(user) {
+  if (!user.attempts) return { label: 'Not started', className: '' };
+  if (user.accuracy >= .85) return { label: 'Strong', className: 'strong' };
+  if (user.accuracy >= .65) return { label: 'Developing', className: 'developing' };
+  return { label: 'Needs review', className: 'review' };
+}
+
+function selectTrainingUser(userId) {
+  $('trainingUser').value = userId;
+  $('trainingUser').focus();
+}
+
+async function loadAdminPerformance() {
+  if (currentSession?.role !== 'admin') return;
+  const rows = $('learnerPerformanceRows');
+  rows.innerHTML = '<tr><td colspan="7">Loading learner performance…</td></tr>';
+  try {
+    const d = await api('/api/users');
+    const select = $('trainingUser');
+    const selected = select.value || 'all';
+    select.innerHTML = '<option value="all">All learners (shared model)</option>' +
+      d.users.map(user => `<option value="${esc(user.user_id)}">${esc(user.user_id)} · ${user.attempts} attempts</option>`).join('');
+    select.value = d.users.some(user => user.user_id === selected) ? selected : 'all';
+    rows.innerHTML = d.users.map(user => {
+      const status = learnerStatus(user);
+      const accuracy = user.attempts ? `${(user.accuracy * 100).toFixed(1)}%` : '—';
+      const speed = user.average_response_time == null ? '—' : `${user.average_response_time.toFixed(2)}s`;
+      const meter = user.attempts ? Math.round(user.accuracy * 100) : 0;
+      return `<tr>
+        <td class="learner-name">${esc(user.user_id)}</td>
+        <td>${user.attempts}</td>
+        <td>${accuracy}</td>
+        <td>${speed}</td>
+        <td><div class="performance-meter" aria-label="${meter}% accuracy"><span style="width:${meter}%"></span></div></td>
+        <td><span class="performance-status ${status.className}">${status.label}</span></td>
+        <td><button class="logout-btn" onclick="selectTrainingUser('${esc(user.user_id)}')">Select</button></td>
+      </tr>`;
+    }).join('');
+  } catch (e) {
+    rows.innerHTML = `<tr><td colspan="7">${esc(e.message)}</td></tr>`;
+  }
+}
+
+// ── Quiz rendering ────────────────────────────────────────────
+function renderQuestion(areaId, q, kind) {
+  if (!q) { $(areaId).innerHTML = '<div class="result-banner neutral-banner">No suitable question found.</div>'; return; }
+  const startedAt = performance.now();
+  const title = `【 ${esc(q.word)} 】`;
+  let hint = '';
+  if (q.pinyin) hint = `<div class="question-sub">Pinyin: ${esc(q.pinyin)}</div>`;
+  const passage = kind === 'material'
+    ? `<div class="reading-passage">${esc(q.reading_material)}</div><p class="muted">Choose the meaning of vocabulary from this passage.</p>`
+    : '';
+  const adaptiveMeta = kind === 'adaptive'
+    ? `<div class="question-sub">
+        <strong>${esc(q.practice_focus || 'Best next practice')}</strong><br>
+        ${esc(q.practice_reason || '')}<br>
+        <span class="muted">Chosen by ${esc(q.selection_source || 'Confucius local AI')} · Mastery: ${q.mastery == null ? '—' : Number(q.mastery).toFixed(2)} · Predicted success: ${q.success_probability == null ? '—' : Number(q.success_probability).toFixed(2)}</span>
+       </div>`
+    : '';
+  $(areaId).innerHTML = `
+    ${passage}
+    <div class="question-display">${title}</div>
+    ${hint}${adaptiveMeta}
+    <div class="options-grid">
+      ${q.options.map((opt, i) => `<button class="option-btn" data-index="${i}">${esc(opt)}</button>`).join('')}
+    </div>
+    <div class="result-banner neutral-banner" id="${areaId}Result">Choose an answer.</div>`;
+  [...$(areaId).querySelectorAll('.option-btn')].forEach(btn => {
+    btn.onclick = () => answerQuestion(areaId, q, kind, btn, startedAt);
+  });
+}
+
+async function answerQuestion(areaId, q, kind, button, startedAt) {
+  const elapsed = (performance.now() - startedAt) / 1000;
+  const answer  = q.options[Number(button.dataset.index)];
+  const correct = answer === q.correct_answer;
+  [...$(areaId).querySelectorAll('.option-btn')].forEach(btn => {
+    btn.disabled = true;
+    if (q.options[Number(btn.dataset.index)] === q.correct_answer) btn.classList.add('correct');
+  });
+  if (!correct) button.classList.add('wrong');
+  const resultEl = $(`${areaId}Result`);
+  resultEl.textContent = correct
+    ? `✅ Correct! ${elapsed.toFixed(2)}s`
+    : `❌ Wrong · Correct: ${q.correct_answer} · ${elapsed.toFixed(2)}s`;
+  resultEl.className = 'result-banner ' + (correct ? 'correct-banner' : 'wrong-banner');
+
+  try {
+    const saved = await api('/api/log-attempt', {
+      method: 'POST',
+      body: JSON.stringify({
+        user_id: userId(), word_id: q.word_id, is_correct: correct,
+        response_time_sec: elapsed, quiz_type: kind === 'adaptive' ? 'adaptive' : (q.quiz_type || 'vocab')
+      })
+    });
+    await loadUserKpis();
+    if (saved.auto_training_scheduled) {
+      resultEl.textContent += `\n🤖 Confucius is training after ${saved.training_threshold} new answers.`;
+    }
+  } catch (e) {
+    resultEl.textContent += `\n⚠ Answer could not be saved: ${e.message}`;
+  }
+}
+
+async function newVocabQuestion() {
+  try {
+    const t = $('vocabType').value;
+    const d = await api(`/api/vocab-question?book=${encodeURIComponent(selectedBook())}&chapter=${encodeURIComponent(selectedChapter())}&type=${encodeURIComponent(t)}`);
+    currentVocab = d.question;
+    renderQuestion('vocabQuestionArea', currentVocab, 'vocab');
+  } catch (e) {
+    $('vocabQuestionArea').innerHTML = `<div class="result-banner wrong-banner">${esc(e.message)}</div>`;
+  }
+}
+
+async function newAdaptiveQuestion() {
+  const btn = document.querySelector('#adaptive button.btn');
+  if (btn) { btn.disabled = true; btn.textContent = 'Confucius is choosing…'; }
+  $('adaptiveQuestionArea').innerHTML = '<div class="result-banner neutral-banner">Loading adaptive question…</div>';
+  try {
+    const d = await api(`/api/adaptive-question?user_id=${encodeURIComponent(userId())}&book=${encodeURIComponent(selectedBook())}&chapter=${encodeURIComponent(selectedChapter())}`);
+    currentAdaptive = d.question;
+    renderQuestion('adaptiveQuestionArea', currentAdaptive, 'adaptive');
+  } catch (e) {
+    $('adaptiveQuestionArea').innerHTML = `<div class="result-banner wrong-banner">${esc(e.message)}</div>`;
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = 'Get Adaptive Question ▶'; }
+  }
+}
+
+async function newMaterialQuestion(readingId, areaId) {
+  $(areaId).textContent = 'Loading question…';
+  try {
+    const d = await api(`/api/material-question?reading_id=${encodeURIComponent(readingId)}`);
+    renderQuestion(areaId, d.question, 'material');
+  } catch (e) {
+    $(areaId).innerHTML = `<div class="result-banner wrong-banner">${esc(e.message)}</div>`;
+  }
+}
+
+// ── Post-Test Assessment (15 Traditional Chinese Questions) ────
+const POST_TEST_DATA = {
+  readings: {
+    "Reading 1": "小華每天早上八點和他的好朋友一起去學校。他們上午在教室上中文課，中午十二點在學校吃午餐。下午沒有課的時候，小華喜歡在家裡看書。",
+    "Reading 2": "小林是一位學生。他不喜歡喝咖啡，但是他很喜歡吃米飯和喝茶。星期天下午，他常常一個人在家裡看書，覺得很舒服。"
+  },
+  questions: [
+    { section: "A", section_title: "Section A · 詞彙測驗 (Vocabulary Meaning)", number: 1, question: "What does 你們 mean?", options: [{key:"A", text:"A. I"}, {key:"B", text:"B. She"}, {key:"C", text:"C. You (plural)"}, {key:"D", text:"D. They"}], correct_answer: "C", explanation: "你們 (nǐmen) means 'You (plural)'." },
+    { section: "A", section_title: "Section A · 詞彙測驗 (Vocabulary Meaning)", number: 2, question: "What does 喝茶 mean?", options: [{key:"A", text:"A. Drink tea"}, {key:"B", text:"B. Drink water"}, {key:"C", text:"C. Buy tea"}, {key:"D", text:"D. Make tea"}], correct_answer: "A", explanation: "喝茶 (hē chá) means 'Drink tea'." },
+    { section: "A", section_title: "Section A · 詞彙測驗 (Vocabulary Meaning)", number: 3, question: "What does 明天早上 mean?", options: [{key:"A", text:"A. Yesterday morning"}, {key:"B", text:"B. This morning"}, {key:"C", text:"C. Tomorrow evening"}, {key:"D", text:"D. Tomorrow morning"}], correct_answer: "D", explanation: "明天早上 (míngtiān zǎoshang) means 'Tomorrow morning'." },
+    { section: "A", section_title: "Section A · 詞彙測驗 (Vocabulary Meaning)", number: 4, question: "What does 教室 mean?", options: [{key:"A", text:"A. Library"}, {key:"B", text:"B. Classroom"}, {key:"C", text:"C. School"}, {key:"D", text:"D. Office"}], correct_answer: "B", explanation: "教室 (jiàoshì) means 'Classroom'." },
+    { section: "A", section_title: "Section A · 詞彙測驗 (Vocabulary Meaning)", number: 5, question: "What does 好朋友 mean?", options: [{key:"A", text:"A. Family member"}, {key:"B", text:"B. New student"}, {key:"C", text:"C. Good friend"}, {key:"D", text:"D. Teacher"}], correct_answer: "C", explanation: "好朋友 (hǎo péngyou) means 'Good friend'." },
+    { section: "B", section_title: "Section B · 語法與句型 (Grammar & Syntax)", number: 6, question: "Complete: 他 ___ 我的中文老師。 (He is my Chinese teacher.)", options: [{key:"A", text:"A. 是"}, {key:"B", text:"B. 在"}, {key:"C", text:"C. 有"}, {key:"D", text:"D. 不"}], correct_answer: "A", explanation: "是 (shì) is the copula verb 'to be': 他是我的中文老師。" },
+    { section: "B", section_title: "Section B · 語法與句型 (Grammar & Syntax)", number: 7, question: "Complete: 我每天在學校 ___ 中文。 (I study Chinese at school every day.)", options: [{key:"A", text:"A. 吃"}, {key:"B", text:"B. 喝"}, {key:"C", text:"C. 買"}, {key:"D", text:"D. 學"}], correct_answer: "D", explanation: "學 (xué) means 'to learn/study': 我每天在學校學中文。" },
+    { section: "B", section_title: "Section B · 語法與句型 (Grammar & Syntax)", number: 8, question: 'Choose the correct translation of "She eats rice at school."', options: [{key:"A", text:"A. 他在學校喝茶。"}, {key:"B", text:"B. 她在學校吃飯。"}, {key:"C", text:"C. 我在家裡吃飯。"}, {key:"D", text:"D. 她在學校看書。"}], correct_answer: "B", explanation: "她在學校吃飯 (Tā zài xuéxiào chīfàn) correctly translates 'She eats rice/food at school'." },
+    { section: "B", section_title: "Section B · 語法與句型 (Grammar & Syntax)", number: 9, question: "Arrange the words into a natural sentence: 學校 / 我 / 中文 / 在 / 學", options: [{key:"A", text:"A. 我學在學校中文。"}, {key:"B", text:"B. 學校在我學中文。"}, {key:"C", text:"C. 我在學校學中文。"}, {key:"D", text:"D. 中文在學校我學。"}], correct_answer: "C", explanation: "Natural Mandarin word order is Subject + 在 Location + Verb + Object: 我在學校學中文。" },
+    { section: "B", section_title: "Section B · 語法與句型 (Grammar & Syntax)", number: 10, question: "Complete: 你今天晚上想吃 ___？ (What do you want to eat tonight?)", options: [{key:"A", text:"A. 哪裡"}, {key:"B", text:"B. 誰"}, {key:"C", text:"C. 多少"}, {key:"D", text:"D. 什麼"}], correct_answer: "D", explanation: "什麼 (shénme) means 'what': 你今天晚上想吃什麼？" },
+    { section: "C", section_title: "Section C · 閱讀理解一 (Reading Comprehension 1 · 小華)", number: 11, question: "Who goes to school with Xiaohua?", options: [{key:"A", text:"A. His teacher"}, {key:"B", text:"B. His friend"}, {key:"C", text:"C. His brother"}, {key:"D", text:"D. His father"}], correct_answer: "B", reading_key: "Reading 1", explanation: "Passage: 小華每天早上八點和他的好朋友一起去學校 (with his good friend)." },
+    { section: "C", section_title: "Section C · 閱讀理解一 (Reading Comprehension 1 · 小華)", number: 12, question: "What time do they eat lunch?", options: [{key:"A", text:"A. 9:00 AM"}, {key:"B", text:"B. 11:00 AM"}, {key:"C", text:"C. 12:00 PM"}, {key:"D", text:"D. 1:00 PM"}], correct_answer: "C", reading_key: "Reading 1", explanation: "Passage: 中午十二點在學校吃午餐 (12:00 PM noon)." },
+    { section: "C", section_title: "Section C · 閱讀理解一 (Reading Comprehension 1 · 小華)", number: 13, question: "Which activity does Xiaohua do in the afternoon?", options: [{key:"A", text:"A. Goes shopping"}, {key:"B", text:"B. Drinks tea"}, {key:"C", text:"C. Plays basketball"}, {key:"D", text:"D. Reads a book at home"}], correct_answer: "D", reading_key: "Reading 1", explanation: "Passage: 下午沒有課的時候，小華喜歡在家裡看書 (reads a book at home)." },
+    { section: "D", section_title: "Section D · 閱讀理解二 (Reading Comprehension 2 · 小林)", number: 14, question: "Which statement is correct about Xiaolin?", options: [{key:"A", text:"A. He likes coffee."}, {key:"B", text:"B. He dislikes rice."}, {key:"C", text:"C. He likes rice and tea."}, {key:"D", text:"D. He dislikes tea."}], correct_answer: "C", reading_key: "Reading 2", explanation: "Passage: 他不喜歡喝咖啡，但是他很喜歡吃米飯和喝茶 (likes rice and tea)." },
+    { section: "D", section_title: "Section D · 閱讀理解二 (Reading Comprehension 2 · 小林)", number: 15, question: "What does Xiaolin do on Sunday afternoon?", options: [{key:"A", text:"A. Reads at home"}, {key:"B", text:"B. Runs at the park"}, {key:"C", text:"C. Studies at school"}, {key:"D", text:"D. Buys food"}], correct_answer: "A", reading_key: "Reading 2", explanation: "Passage: 星期天下午，他常常一個人在家裡看書 (reads at home on Sunday afternoon)." }
+  ]
+};
+
+let postTestCurrentIdx = 0;
+let postTestScore = 0;
+let postTestAnswers = {};
+let postTestIsAllView = false;
+
+function switchQuestionMode(mode) {
+  const isPostTest = mode === 'postTest';
+  const isBank = mode === 'bank';
+  const isGenerated = mode === 'generated';
+  $('btnModePostTest').className = `btn btn-sm ${isPostTest ? 'btn-blue' : 'btn-gray'}`;
+  $('btnModeBank').className = `btn btn-sm ${isBank ? 'btn-blue' : 'btn-gray'}`;
+  $('btnModeGenerated').className = `btn btn-sm ${isGenerated ? 'btn-blue' : 'btn-gray'}`;
+  $('postTestContainer').style.display = isPostTest ? 'block' : 'none';
+  $('questionBankContainer').style.display = isBank ? 'block' : 'none';
+  $('generatedQuestionContainer').style.display = isGenerated ? 'block' : 'none';
+  if (isPostTest && postTestCurrentIdx === 0 && Object.keys(postTestAnswers).length === 0) {
+    startPostTest();
+  }
+}
+
+async function loadPostTestData() {
+  try {
+    const d = await api('/api/post-test');
+    if (d.ok && d.questions && d.questions.length > 0) {
+      POST_TEST_DATA.readings = d.readings || POST_TEST_DATA.readings;
+      POST_TEST_DATA.questions = d.questions;
+    }
+  } catch (e) {
+    // Falls back gracefully to embedded POST_TEST_DATA
+  }
+}
+
+function startPostTest() {
+  postTestCurrentIdx = 0;
+  postTestScore = 0;
+  postTestAnswers = {};
+  postTestIsAllView = false;
+  $('postTestAllArea').style.display = 'none';
+  $('postTestSingleArea').style.display = 'block';
+  $('btnToggleAllQuestions').textContent = '📄 View All 15 Questions';
+  renderPostTestQuestion();
+}
+
+function renderPostTestQuestion() {
+  const qList = POST_TEST_DATA.questions;
+  const total = qList.length;
+  if (postTestCurrentIdx >= total) {
+    renderPostTestCompleted();
+    return;
+  }
+
+  const q = qList[postTestCurrentIdx];
+  const sectionLabels = {
+    'A': 'Section A · 詞彙測驗 (Vocabulary Meaning)',
+    'B': 'Section B · 語法與句型 (Grammar & Sentence Construction)',
+    'C': 'Section C · 閱讀理解一 (Reading Comprehension 1 · 小華的學校生活)',
+    'D': 'Section D · 閱讀理解二 (Reading Comprehension 2 · 小林的日常喜好)'
+  };
+
+  $('postTestSectionLabel').textContent = sectionLabels[q.section] || `Section ${q.section}`;
+  $('postTestCounter').textContent = `Question ${q.number} of ${total}`;
+  $('postTestScoreBadge').textContent = `Score: ${postTestScore} / ${Object.keys(postTestAnswers).length}`;
+
+  const readingArea = $('postTestReadingArea');
+  if (q.reading_key && POST_TEST_DATA.readings[q.reading_key]) {
+    const rTitle = q.reading_key === 'Reading 1' ? '📖 閱讀短文一 (Reading Passage 1 · 小華的故事)' : '📖 閱讀短文二 (Reading Passage 2 · 小林的故事)';
+    readingArea.style.display = 'block';
+    readingArea.innerHTML = `
+      <div style="background:#fffbeb; border:2px solid #fcd34d; border-radius:12px; padding:16px;">
+        <div style="font-weight:800; color:#b45309; margin-bottom:8px">${rTitle}</div>
+        <div style="font-size:16px; line-height:1.9; color:#1f2937">${esc(POST_TEST_DATA.readings[q.reading_key])}</div>
+      </div>`;
+  } else {
+    readingArea.style.display = 'none';
+    readingArea.innerHTML = '';
+  }
+
+  const singleArea = $('postTestSingleArea');
+  singleArea.innerHTML = `
+    <div class="question-sub" style="font-size:14px; font-weight:700; color:#0284c7; margin-bottom:8px">
+      ${esc(q.section_title || ('Section ' + q.section))} · Question #${q.number}
+    </div>
+    <div class="question-display" style="font-size:24px; padding:22px 16px; margin:8px 0 16px">
+      ${esc(q.question)}
+    </div>
+    <div class="options-grid">
+      ${q.options.map(opt => `<button class="option-btn" data-key="${esc(opt.key)}">${esc(opt.text)}</button>`).join('')}
+    </div>
+    <div class="result-banner neutral-banner" id="postTestBanner" style="margin-top:16px">Choose the correct answer.</div>
+  `;
+
+  singleArea.querySelectorAll('.option-btn').forEach(btn => {
+    btn.onclick = () => submitPostTestAnswer(q, btn);
+  });
+}
+
+function submitPostTestAnswer(q, btn) {
+  const singleArea = $('postTestSingleArea');
+  const buttons = [...singleArea.querySelectorAll('.option-btn')];
+  buttons.forEach(b => b.disabled = true);
+
+  const selectedKey = btn.dataset.key;
+  const isCorrect = selectedKey === q.correct_answer;
+  postTestAnswers[q.number] = { selected: selectedKey, correct: isCorrect };
+  if (isCorrect) postTestScore++;
+
+  $('postTestScoreBadge').textContent = `Score: ${postTestScore} / ${Object.keys(postTestAnswers).length}`;
+
+  buttons.forEach(b => {
+    if (b.dataset.key === q.correct_answer) b.classList.add('correct');
+  });
+  if (!isCorrect) btn.classList.add('wrong');
+
+  const banner = $('postTestBanner');
+  banner.className = `result-banner ${isCorrect ? 'correct-banner' : 'wrong-banner'}`;
+  banner.innerHTML = `
+    <div style="font-weight:800; font-size:16px; margin-bottom:4px">
+      ${isCorrect ? '✅ Correct!' : '❌ Not quite correct.'}
+    </div>
+    <div><strong>Correct answer:</strong> Option ${q.correct_answer}. ${esc(q.explanation || '')}</div>
+    <div style="margin-top:12px">
+      <button class="btn btn-green" style="width:auto; padding:10px 22px" onclick="nextPostTestQuestion()">
+        ${postTestCurrentIdx + 1 >= POST_TEST_DATA.questions.length ? 'Finish &amp; View Summary 🎉' : 'Next Question ▶'}
+      </button>
+    </div>
+  `;
+}
+
+function nextPostTestQuestion() {
+  postTestCurrentIdx++;
+  renderPostTestQuestion();
+}
+
+function renderPostTestCompleted() {
+  const total = POST_TEST_DATA.questions.length;
+  const pct = Math.round((postTestScore / total) * 100);
+  $('postTestReadingArea').style.display = 'none';
+  $('postTestSingleArea').innerHTML = `
+    <div style="text-align:center; padding:32px 16px; background:#f0fdf4; border:2px solid #86efac; border-radius:16px; margin:16px 0">
+      <div style="font-size:48px; margin-bottom:12px">🏆</div>
+      <h2 style="color:#15803d; margin-bottom:8px">Post-Test Assessment Completed!</h2>
+      <p style="font-size:20px; font-weight:800; color:#166534">Your Score: ${postTestScore} / ${total} (${pct}%)</p>
+      <p class="muted" style="margin:8px 0 20px">Covers Section A (Vocabulary), Section B (Grammar &amp; Syntax), and Sections C &amp; D (Reading Passages in Traditional Chinese).</p>
+      <div style="display:flex; justify-content:center; gap:12px; flex-wrap:wrap">
+        <button class="btn btn-green" style="width:auto; padding:12px 24px" onclick="startPostTest()">🔄 Retake Assessment</button>
+        <button class="btn btn-blue" style="width:auto; padding:12px 24px" onclick="togglePostTestAllView(true)">📄 Review All Questions</button>
+      </div>
+    </div>
+  `;
+}
+
+function togglePostTestAllView(forceShow) {
+  if (forceShow !== undefined) {
+    postTestIsAllView = forceShow;
+  } else {
+    postTestIsAllView = !postTestIsAllView;
+  }
+  const allArea = $('postTestAllArea');
+  const singleArea = $('postTestSingleArea');
+  const readingArea = $('postTestReadingArea');
+  const btn = $('btnToggleAllQuestions');
+
+  if (postTestIsAllView) {
+    btn.textContent = '◀ Back to Single Question Mode';
+    singleArea.style.display = 'none';
+    readingArea.style.display = 'none';
+    allArea.style.display = 'block';
+
+    let html = `
+      <div style="margin-bottom:20px">
+        <h3 style="margin-bottom:6px">Exam Paper Overview · Complete Question Sheet</h3>
+        <p class="muted">15 Questions based on Book 1 Chapters 1–6 in Traditional Chinese (繁體中文).</p>
+      </div>
+    `;
+
+    // Render reading passages
+    html += `
+      <div class="card" style="background:#fffbeb; border:2px solid #fcd34d; margin-bottom:18px">
+        <h4 style="color:#b45309; margin-bottom:8px">📖 閱讀短文一 (Reading 1 · For Questions 11–13)</h4>
+        <p style="font-size:15px; line-height:1.9">${esc(POST_TEST_DATA.readings['Reading 1'])}</p>
+      </div>
+      <div class="card" style="background:#fffbeb; border:2px solid #fcd34d; margin-bottom:18px">
+        <h4 style="color:#b45309; margin-bottom:8px">📖 閱讀短文二 (Reading 2 · For Questions 14–15)</h4>
+        <p style="font-size:15px; line-height:1.9">${esc(POST_TEST_DATA.readings['Reading 2'])}</p>
+      </div>
+    `;
+
+    html += `<div style="display:grid; gap:16px">`;
+    POST_TEST_DATA.questions.forEach(q => {
+      const userAns = postTestAnswers[q.number];
+      const isAnswered = !!userAns;
+      html += `
+        <div class="card" style="padding:16px; border-left:6px solid ${isAnswered ? (userAns.correct ? '#22c55e' : '#ef4444') : '#3b82f6'}">
+          <div style="display:flex; justify-content:space-between; margin-bottom:6px">
+            <span style="font-weight:800; color:#0369a1">${esc(q.section_title || ('Section ' + q.section))}</span>
+            <span class="badge" style="background:#0284c7; color:#fff">Answer: Option ${esc(q.correct_answer)}</span>
+          </div>
+          <div style="font-size:17px; font-weight:700; margin-bottom:10px">${q.number}. ${esc(q.question)}</div>
+          <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:8px">
+            ${q.options.map(o => `
+              <div style="padding:8px 12px; border-radius:8px; font-size:14px; background:${o.key === q.correct_answer ? '#dcfce7; border:1.5px solid #86efac; font-weight:700;' : '#f3f4f6;'}">
+                ${esc(o.text)}
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    });
+    html += `</div>`;
+    allArea.innerHTML = html;
+  } else {
+    btn.textContent = '📄 View All 15 Questions';
+    allArea.style.display = 'none';
+    singleArea.style.display = 'block';
+    renderPostTestQuestion();
+  }
+}
+
+// ── Proficiency-based knowledge questions (Question Bank) ────
+async function loadKnowledgeQuestionFilters() {
+  try {
+    const d = await api('/api/knowledge-levels');
+    const levelSelect = $('knowledgeLevel');
+    const selectedLevel = levelSelect.value;
+    levelSelect.innerHTML = d.levels.map(level =>
+      `<option value="${esc(level.level_id)}">${esc(level.level_label)}</option>`
+    ).join('');
+    if (d.levels.some(level => String(level.level_id) === selectedLevel)) {
+      levelSelect.value = selectedLevel;
+    }
+    const generatedLevel = $('generatedLevel');
+    const selectedGeneratedLevel = generatedLevel.value;
+    generatedLevel.innerHTML = d.levels.map(level =>
+      `<option value="${esc(level.level_id)}">${esc(level.level_label)}</option>`
+    ).join('');
+    if (d.levels.some(level => String(level.level_id) === selectedGeneratedLevel)) {
+      generatedLevel.value = selectedGeneratedLevel;
+    }
+    $('knowledgeSection').innerHTML = '<option value="all">All sections</option>' +
+      d.sections.map(section => `<option value="${esc(section)}">${esc(section)}</option>`).join('');
+
+    const chapterSelect = $('knowledgeChapter');
+    if (chapterSelect && d.chapters) {
+      chapterSelect.innerHTML = '<option value="all">All Chapters</option>' +
+        d.chapters.map(ch => `<option value="${esc(ch)}">${esc(ch)}</option>`).join('');
+    }
+  } catch (e) {
+    $('knowledgeQuestionArea').innerHTML = `<div class="result-banner wrong-banner">${esc(e.message)}</div>`;
+  }
+}
+
+async function newKnowledgeQuestion(generated = false) {
+  const button = $(generated ? 'nextGeneratedQuestion' : 'nextKnowledgeQuestion');
+  const area = $(generated ? 'generatedKnowledgeQuestionArea' : 'knowledgeQuestionArea');
+  button.disabled = true;
+  area.innerHTML = '<div class="result-banner neutral-banner">Loading question…</div>';
+  try {
+    const query = generated
+      ? new URLSearchParams({
+          user_id: userId(),
+          level_id: $('generatedLevel').value,
+          book: selectedBook(),
+          chapter: selectedChapter()
+        })
+      : new URLSearchParams({
+          level_id: $('knowledgeLevel').value,
+          section: $('knowledgeSection').value,
+          chapter: $('knowledgeChapter') ? $('knowledgeChapter').value : 'all'
+        });
+    const endpoint = generated ? '/api/confucius-question' : '/api/knowledge-question';
+    const d = await api(`${endpoint}?${query}`);
+    const q = d.question;
+    if (!q) {
+      area.innerHTML = '<div class="result-banner neutral-banner">No question found for these filters.</div>';
+      return;
+    }
+    knowledgeStartedAt = performance.now();
+    const resultId = generated ? 'generatedKnowledgeQuestionResult' : 'knowledgeQuestionResult';
+    const questionSource = generated
+      ? `${esc(q.question_type)} · ${esc(q.generated_by)} · ${esc(q.source_chapter)}`
+      : `${esc(q.question_type)} · ${esc(q.section)} · ${esc(q.source_chapter)}`;
+    area.innerHTML = `
+      <div class="question-sub">${questionSource}</div>
+      <div class="question-display">${esc(q.question)}</div>
+      <div class="options-grid">
+        ${q.options.map(option =>
+          `<button class="option-btn" data-answer="${esc(option.key)}">${esc(option.text)}</button>`
+        ).join('')}
+      </div>
+      <div class="result-banner neutral-banner" id="${resultId}">Choose an answer.</div>`;
+    area.querySelectorAll('.option-btn').forEach(button => {
+      button.onclick = () => submitKnowledgeAnswer(q, button);
+    });
+  } catch (e) {
+    area.innerHTML = `<div class="result-banner wrong-banner">${esc(e.message)}</div>`;
+  } finally {
+    button.disabled = false;
+  }
+}
+
+
+async function submitKnowledgeAnswer(q, selectedButton) {
+  const generated = q.question_type === 'Confucius Generated';
+  const area = $(generated ? 'generatedKnowledgeQuestionArea' : 'knowledgeQuestionArea');
+  const resultId = generated ? 'generatedKnowledgeQuestionResult' : 'knowledgeQuestionResult';
+  const buttons = [...area.querySelectorAll('.option-btn')];
+  buttons.forEach(button => { button.disabled = true; });
+  const elapsed = Math.max(0, (performance.now() - knowledgeStartedAt) / 1000);
+  try {
+    const result = await api('/api/knowledge-answer', {
+      method: 'POST',
+      body: JSON.stringify({
+        user_id: userId(),
+        question_id: q.question_id,
+        answer: selectedButton.dataset.answer,
+        response_time_sec: elapsed
+      })
+    });
+    const correctOption = q.options.find(option => option.key === result.correct_answer);
+    buttons.forEach(button => {
+      if (button.dataset.answer === result.correct_answer) button.classList.add('correct');
+    });
+    if (!result.is_correct) selectedButton.classList.add('wrong');
+    knowledgeSession.answered++;
+    if (result.is_correct) knowledgeSession.correct++;
+    const progress = `${knowledgeSession.answered} answered · ${knowledgeSession.correct} correct · ${Math.round(100 * knowledgeSession.correct / knowledgeSession.answered)}% accuracy`;
+    $('knowledgeProgress').textContent = progress;
+    $('generatedKnowledgeProgress').textContent = progress;
+    const banner = $(resultId);
+    banner.className = `result-banner ${result.is_correct ? 'correct-banner' : 'wrong-banner'}`;
+    banner.textContent = `${result.is_correct ? '✅ Correct!' : '❌ Not quite.'} Correct answer: ${result.correct_answer}. ${correctOption.text}\n${result.explanation}\nFeature: ${result.target_feature} · ${elapsed.toFixed(2)}s`;
+    const next = document.createElement('button');
+    next.className = 'btn btn-green';
+    next.textContent = 'Next Question ▶';
+    next.onclick = () => newKnowledgeQuestion(generated);
+    banner.append(document.createElement('br'), next);
+  } catch (e) {
+    const banner = $(resultId);
+    banner.className = 'result-banner wrong-banner';
+    banner.textContent = `Your answer could not be saved: ${e.message}`;
+    buttons.forEach(button => { button.disabled = false; });
+  }
+}
+
+// ── Reading Materials ─────────────────────────────────────────
+async function loadReadingMaterials() {
+  const list = $('readingMaterialsList');
+  list.textContent = 'Loading reading materials…';
+  try {
+    const q   = new URLSearchParams({ book: selectedBook(), chapter: selectedChapter() });
+    const d   = await api(`/api/reading-materials?${q}`);
+    $('materialsCount').textContent = `${d.count} reading material${d.count === 1 ? '' : 's'} found.`;
+    if (!d.materials.length) {
+      list.innerHTML = '<div class="result-banner neutral-banner">No reading materials found for this filter.</div>';
+      return;
+    }
+    list.innerHTML = d.materials.map((m, i) => `
+      <article class="card">
+        <h3>Book ${esc(m.book)} · Chapter ${esc(m.chapter)}</h3>
+        <div class="reading-passage">${esc(m.reading_material)}</div>
+        ${m.pinyin_version ? `<details><summary>Show Pinyin</summary><div class="reading-passage">${esc(m.pinyin_version)}</div></details>` : ''}
+        <details><summary>Vocabulary (${m.words.length})</summary>
+          ${m.words.length ? `<ul>${m.words.map(w => `<li><strong>${esc(w.word)}</strong>${w.pinyin ? ` <span class="muted">${esc(w.pinyin)}</span>` : ''}${w.meaning ? ` — ${esc(w.meaning)}` : ''}</li>`).join('')}</ul>` : '<p class="muted">No vocabulary linked.</p>'}
+        </details>
+        <details><summary>Grammar (${m.grammar.length})</summary>
+          ${m.grammar.length ? `<ul>${m.grammar.map(g => `<li><strong>${esc(g.grammar)}</strong>${g.notes ? ` — ${esc(g.notes)}` : ''}</li>`).join('')}</ul>` : '<p class="muted">No grammar entries.</p>'}
+        </details>
+        <button class="btn btn-blue material-quiz-button" data-reading-id="${m.reading_id}" data-area="matQ${i}" style="margin-top:12px">Quiz this reading</button>
+        <div id="matQ${i}"></div>
+      </article>`).join('');
+    list.querySelectorAll('.material-quiz-button').forEach(btn => {
+      btn.addEventListener('click', () => newMaterialQuestion(btn.dataset.readingId, btn.dataset.area));
+    });
+  } catch (e) {
+    $('materialsCount').textContent = 'Could not load reading materials.';
+    list.innerHTML = `<div class="result-banner wrong-banner">${esc(e.message)}</div>`;
+  }
+}
+
+async function loadChapterStudy() {
+  const list = $('chapterStudyList');
+  list.textContent = 'Loading chapter study data…';
+  try {
+    const q = new URLSearchParams({ book: selectedBook(), chapter: selectedChapter() });
+    const d = await api(`/api/chapter-study?${q}`);
+    $('chapterStudyCount').textContent = `${d.count} section${d.count === 1 ? '' : 's'} found.`;
+    if (!d.chapters.length) {
+      list.innerHTML = '<div class="result-banner neutral-banner">No chapters found for this filter.</div>';
+      return;
+    }
+    list.innerHTML = d.chapters.map(ch => `
+      <article class="card">
+        <h3>Book ${esc(ch.book)} · Chapter ${esc(ch.chapter)}</h3>
+        <details><summary>Vocabulary (${ch.words.length})</summary>
+          ${ch.words.length ? `<ul>${ch.words.map(w => `<li><strong>${esc(w.word)}</strong>${w.pinyin ? ` <span class="muted">${esc(w.pinyin)}</span>` : ''}${w.meaning ? ` — ${esc(w.meaning)}` : ''}</li>`).join('')}</ul>` : '<p class="muted">No vocabulary.</p>'}
+        </details>
+        <details><summary>Grammar (${ch.grammar.length})</summary>
+          ${ch.grammar.length ? `<ul>${ch.grammar.map(g => `<li><strong>${esc(g.grammar)}</strong>${g.notes ? ` — ${esc(g.notes)}` : ''}</li>`).join('')}</ul>` : '<p class="muted">No grammar entries.</p>'}
+        </details>
+      </article>`).join('');
+  } catch (e) {
+    $('chapterStudyCount').textContent = 'Could not load chapter data.';
+    list.innerHTML = `<div class="result-banner wrong-banner">${esc(e.message)}</div>`;
+  }
+}
+
+function toggleAdminMode() {
+  const isAdmin = currentSession?.role === 'admin';
+  const trainTab = document.querySelector('.nav-item[data-tab="training"]');
+  const infoTab  = document.querySelector('.nav-item[data-tab="about"]');
+  if (trainTab) trainTab.style.display = isAdmin ? 'flex' : 'none';
+  if (infoTab)  infoTab.style.display  = isAdmin ? 'flex' : 'none';
+
+  if (!isAdmin) {
+    if (document.getElementById('training').classList.contains('active')) openTab('home');
+    if (document.getElementById('about').classList.contains('active'))    openTab('home');
+  }
+}
+
+// ── Local account session ────────────────────────────────────
+function applySession(session) {
+  currentSession = session;
+  $('userId').value = session.username;
+  $('sessionName').textContent = session.username;
+  $('sessionAvatar').textContent = session.username === 'admin' ? '管' : '你';
+  document.body.classList.remove('auth-locked');
+  toggleAdminMode();
+  refreshAll();
+}
+
+async function initializeApp() {
+  try {
+    const d = await api('/api/session');
+    if (d.authenticated && d.session) {
+      applySession(d.session);
+    } else {
+      document.body.classList.add('auth-locked');
+      $('loginUsername').focus();
+    }
+  } catch (e) {
+    $('loginError').textContent = e.message;
+  }
+}
+
+$('loginForm').addEventListener('submit', async event => {
+  event.preventDefault();
+  const button = $('loginButton');
+  button.disabled = true;
+  button.textContent = 'Signing in…';
+  $('loginError').textContent = '';
+  try {
+    const d = await api('/api/login', {
+      method: 'POST',
+      body: JSON.stringify({
+        username: $('loginUsername').value.trim(),
+        password: $('loginPassword').value
+      })
+    });
+    $('loginPassword').value = '';
+    applySession(d.session);
+  } catch (e) {
+    $('loginError').textContent = e.message;
+    $('loginPassword').select();
+  } finally {
+    button.disabled = false;
+    button.textContent = 'Sign in →';
+  }
+});
+
+async function logout() {
+  try {
+    await api('/api/logout', { method: 'POST', body: '{}' });
+  } catch (_) {
+    // Lock the local interface even if the server session already expired.
+  }
+  currentSession = null;
+  $('userId').value = '';
+  $('confuciusDrawer').classList.remove('open');
+  openTab('home');
+  document.body.classList.add('auth-locked');
+  $('loginUsername').value = '';
+  $('loginPassword').value = '';
+  $('loginError').textContent = '';
+  $('loginUsername').focus();
+}
+
+// ── Training ──────────────────────────────────────────────────
+async function runTraining(mode, llm) {
+  const trainingUser = $('trainingUser').value || 'all';
+  const reportLabel = llm ? ' with Gemini analysis' : '';
+  $('trainingConsole').textContent = `Training ${trainingUser}${reportLabel}…\n`;
+  try {
+    const d = await api('/api/train', {
+      method: 'POST',
+      body: JSON.stringify({ user_id: trainingUser, mode, llm_report: llm, min_new_attempts: Number($('minNewAttempts').value || 20) })
+    });
+    $('trainingConsole').textContent = (d.stdout || '') + (d.stderr ? `\nSTDERR:\n${d.stderr}` : '');
+    await loadStatus(); await loadUserKpis(); await loadAdminPerformance();
+  } catch (e) {
+    $('trainingConsole').textContent = `Training error:\n${e.message}`;
+  }
+}
+async function reloadModel() {
+  $('trainingConsole').textContent = 'Reloading model…';
+  try {
+    const d = await api('/api/reload-model', { method:'POST', body:'{}' });
+    $('trainingConsole').textContent = d.ok ? '✅ Model reloaded.' : 'Model could not be loaded.';
+    loadStatus();
+  } catch (e) {
+    $('trainingConsole').textContent = `Error: ${e.message}`;
+  }
+}
+
+// ── Confucius Floating Buddy ──────────────────────────────────
+function toggleConfucius() {
+  const drawer = $('confuciusDrawer');
+  drawer.classList.toggle('open');
+  if (drawer.classList.contains('open')) scrollConfucuiusToBottom();
+}
+
+document.querySelectorAll('.conf-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    const mode = tab.dataset.mode;
+    confMode = mode;
+    document.querySelectorAll('.conf-tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    ['chat','word','sentence','coaching'].forEach(m => {
+      $(`confMode-${m}`).style.display    = m === mode ? 'flex' : 'none';
+      $(`confInput-${m}`).style.display   = m === mode ? 'flex' : 'none';
+    });
+    scrollConfucuiusToBottom();
+  });
+});
+
+function scrollConfucuiusToBottom() {
+  const area = $(`confMode-${confMode}`);
+  if (area) area.scrollTop = area.scrollHeight;
+}
+
+function decodeTextEntities(value) {
+  const decoder = document.createElement('textarea');
+  decoder.innerHTML = String(value ?? '');
+  return decoder.value;
+}
+
+function cleanAiText(text) {
+  let clean = String(text ?? '').replace(/<br\s*\/?>/gi, '\n');
+  clean = decodeTextEntities(clean);
+  clean = clean
+    .replace(/\\(?=[\\*_#`~>])/g, '')
+    .replace(/\*\*|__/g, '')
+    .replace(/^\s*#{1,6}\s*/gm, '')
+    .replace(/\*/g, '')
+    .replace(/`([^`]+)`/g, '$1')
+    .replace(/^\s*>\s?/gm, '')
+    .replace(/^\s*[-+]\s+/gm, '')
+    .replace(/\\\s*$/gm, '')
+    .replace(/[ \t]+\n/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+  return clean;
+}
+
+let confTextSize = Math.min(20, Math.max(13, Number(localStorage.getItem('confTextSize')) || 15));
+function applyConfTextSize() {
+  document.documentElement.style.setProperty('--conf-font-size', `${confTextSize}px`);
+}
+function adjustConfText(change) {
+  confTextSize = Math.min(20, Math.max(13, confTextSize + change));
+  localStorage.setItem('confTextSize', String(confTextSize));
+  applyConfTextSize();
+}
+applyConfTextSize();
+
+function addConfMsg(mode, text, role) {
+  const area = $(`confMode-${mode}`);
+  const msg  = document.createElement('div');
+  msg.className = `conf-msg ${role}-msg`;
+  msg.textContent = role === 'ai' ? cleanAiText(text) : String(text ?? '');
+  area.appendChild(msg);
+  area.scrollTop = area.scrollHeight;
+  return msg;
+}
+
+async function confSend(mode) {
+  let payload, path, inputEl, userText;
+
+  if (mode === 'chat') {
+    inputEl  = $('confChatInput');
+    userText = inputEl.value.trim();
+    if (!userText) return;
+    addConfMsg('chat', userText, 'user');
+    inputEl.value = '';
+    path    = '/api/ai/chat';
+    payload = { question: userText, user_id: userId() };
+  } else if (mode === 'word') {
+    inputEl  = $('confWordInput');
+    userText = inputEl.value.trim();
+    if (!userText) return;
+    addConfMsg('word', `Explain: ${userText}`, 'user');
+    inputEl.value = '';
+    path    = '/api/ai/word';
+    payload = { word: userText, user_id: userId() };
+  } else if (mode === 'sentence') {
+    inputEl  = $('confSentInput');
+    userText = inputEl.value.trim();
+    if (!userText) return;
+    addConfMsg('sentence', userText, 'user');
+    inputEl.value = '';
+    path    = '/api/ai/sentence';
+    payload = { sentence: userText };
+  } else if (mode === 'coaching') {
+    addConfMsg('coaching', 'Generating coaching report…', 'user');
+    path    = '/api/ai/coaching';
+    payload = { user_id: userId() };
+  }
+
+  const thinking = addConfMsg(mode, '🤔 Confucius is thinking…', 'ai');
+  thinking.classList.add('thinking');
+  try {
+    const d = await api(path, { method: 'POST', body: JSON.stringify(payload) });
+    thinking.remove();
+    addConfMsg(mode, d.answer, 'ai');
+  } catch (e) {
+    thinking.remove();
+    addConfMsg(mode, `⚠ ${e.message}`, 'ai');
+  }
+}
+
+// ── Refresh all ───────────────────────────────────────────────
+async function refreshAll() {
+  const tasks = [
+    loadStatus(), loadBooks(), loadUserKpis(), loadKnowledgeQuestionFilters(), loadPostTestData()
+  ];
+  if (currentSession?.role === 'admin') tasks.push(loadAdminPerformance());
+  const results = await Promise.allSettled(tasks);
+  const failed  = results.find(r => r.status === 'rejected');
+  if (failed) showConnectionError(failed.reason.message || String(failed.reason));
+  try { await loadChapters(); } catch (e) { showConnectionError(e.message); }
+  if ($('materials').classList.contains('active')) { loadReadingMaterials(); loadChapterStudy(); }
+  startPostTest();
+}
+
+$('userId').addEventListener('change', () => {
+  loadUserKpis();
+  knowledgeSession = { answered: 0, correct: 0 };
+  $('knowledgeProgress').textContent = '0 answered · 0 correct';
+  $('generatedKnowledgeProgress').textContent = '0 answered · 0 correct';
+  $('knowledgeQuestionArea').innerHTML = '';
+  $('generatedKnowledgeQuestionArea').innerHTML = '';
+});
+initializeApp();
+</script>
+</body>
+</html>
