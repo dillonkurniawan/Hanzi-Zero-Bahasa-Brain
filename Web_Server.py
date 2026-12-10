@@ -354,11 +354,13 @@ def authenticate_account(username: str, password: str):
     """Authenticate local learner accounts and the administrator account."""
     username = str(username or "").strip()
     password = str(password or "")
+    shared_learner_password = os.getenv("LEARNER_PASSWORD")
     learner_accounts = {
         learner_username: {
-            "password": os.getenv(
-                f"{learner_username.upper()}_PASSWORD",
-                os.getenv("LEARNER_PASSWORD", learner_username),
+            "password": (
+                os.getenv(f"{learner_username.upper()}_PASSWORD")
+                or shared_learner_password
+                or (None if IS_VERCEL else learner_username)
             ),
             "role": "learner",
         }
@@ -367,12 +369,18 @@ def authenticate_account(username: str, password: str):
     accounts = {
         **learner_accounts,
         "admin": {
-            "password": os.getenv("ADMIN_PASSWORD", "admin"),
+            "password": os.getenv("ADMIN_PASSWORD") or (
+                None if IS_VERCEL else "admin"
+            ),
             "role": "admin",
         },
     }
     account = accounts.get(username)
-    if account is None or not hmac.compare_digest(password, account["password"]):
+    if (
+        account is None
+        or account["password"] is None
+        or not hmac.compare_digest(password, account["password"])
+    ):
         return None
     return {"username": username, "role": account["role"]}
 
