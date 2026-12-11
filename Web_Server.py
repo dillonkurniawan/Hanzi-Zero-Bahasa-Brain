@@ -41,6 +41,8 @@ import sys
 import threading
 import time
 import traceback
+import urllib.error
+import urllib.request
 import webbrowser
 from copy import deepcopy
 from http.cookies import SimpleCookie
@@ -344,6 +346,7 @@ _AUTO_TRAIN_ACTIVE = False
 _SESSION_LOCK = threading.Lock()
 _SESSIONS = {}
 _SESSION_TTL_SECONDS = 12 * 60 * 60
+_HISTORY_SYNC_LOCK = threading.Lock()
 
 
 def learner_usernames():
@@ -523,8 +526,170 @@ def get_words_columns(conn) -> set[str]:
     }
 
 
+def supabase_configured() -> bool:
+    return bool(
+        os.getenv("SUPABASE_URL", "").strip()
+        and os.getenv("SUPABASE_SERVICE_ROLE_KEY", "").strip()
+    )
+
+
+def _require_durable_history() -> None:
+    if IS_VERCEL and not supabase_configured():
+        raise RuntimeError(
+            "Learner history is not configured. Add SUPABASE_URL and "
+            "SUPABASE_SERVICE_ROLE_KEY to the Vercel environment."
+        )
+
+
+def _supabase_request(method: str, table: str, *, payload=None, headers=None):
+    base_url = os.getenv("SUPABASE_URL", "").strip().rstrip("/")
+    service_key = os.getenv("SUPABASE_SERVICE_ROLE_KEY", "").strip()
+    if not base_url or not service_key:
+        raise RuntimeError("Supabase learner-history credentials are missing.")
+
+    request_headers = {
+        "apikey": service_key,
+        "Authorization": f"Bearer {service_key}",
+        "Content-Type": "application/json",
+        **(headers or {}),
+    }
+    body = None if payload is None else json.dumps(payload).encode("utf-8")
+    request = urllib.request.Request(
+        f"{base_url}/rest/v1/{table}",
+        data=body,
+        headers=request_headers,
+        method=method,
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=20) as response:
+            raw = response.read()
+    except urllib.error.HTTPError as error:
+        detail = error.read().decode("utf-8", errors="replace")
+        raise RuntimeError(
+            f"Supabase {table} request failed ({error.code}): {detail}"
+        ) from error
+    except urllib.error.URLError as error:
+        raise RuntimeError(f"Could not reach Supabase: {error.reason}") from error
+    return json.loads(raw.decode("utf-8")) if raw else None
+
+
+def _supabase_fetch_rows(table: str, columns: str) -> list[dict]:
+    page_size = 1000
+    offset = 0
+    rows = []
+    while True:
+        query = urlencode({"select": columns, "order": "attempted_at.asc,id.asc"})
+        page = _supabase_request(
+            "GET",
+            f"{table}?{query}",
+            headers={"Range": f"{offset}-{offset + page_size - 1}"},
+        ) or []
+        rows.extend(page)
+        if len(page) < page_size:
+            return rows
+        offset += page_size
+
+
+def _supabase_insert(table: str, payload: dict) -> None:
+    _supabase_request(
+        "POST",
+        table,
+        payload=payload,
+        headers={"Prefer": "return=minimal"},
+    )
+
+
+def sync_durable_history(config: dict, *, questions=True) -> None:
+    """Hydrate this function's SQLite files from durable Supabase data."""
+    if not supabase_configured():
+        return
+    with _HISTORY_SYNC_LOCK:
+        _sync_durable_history_unlocked(config, questions=questions)
+
+
+def _sync_durable_history_unlocked(config: dict, *, questions=True) -> None:
+
+    vocab_rows = _supabase_fetch_rows(
+        "user_attempts",
+        "id,user_id,word_id,is_correct,response_time_sec,quiz_type,attempted_at",
+    )
+    vocab_db = ppath(config, "vocab_db", "bahasa_book1_2.db")
+    conn = connect(vocab_db)
+    try:
+        cols = {
+            row["name"]
+            for row in conn.execute("PRAGMA table_info(user_logs)").fetchall()
+        }
+        time_col = "created_at" if "created_at" in cols else "timestamp"
+        conn.execute("DELETE FROM user_logs")
+        conn.executemany(
+            f"""
+            INSERT INTO user_logs
+                (user_id, word_id, is_correct, response_time_sec, quiz_type, {time_col})
+            VALUES (?, ?, ?, ?, ?, ?)
+            """,
+            [
+                (
+                    row["user_id"], int(row["word_id"]), int(row["is_correct"]),
+                    float(row.get("response_time_sec") or 0.0),
+                    row.get("quiz_type") or "web", row["attempted_at"],
+                )
+                for row in vocab_rows
+            ],
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+    if not questions:
+        return
+
+    question_rows = _supabase_fetch_rows(
+        "question_attempts",
+        "id,user_id,question_id,selected_answer,is_correct,response_time_sec,attempted_at",
+    )
+    question_db = ppath(config, "question_db", "mandarin-questions-bank-4800.db")
+    conn = connect(question_db)
+    try:
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS question_attempts (
+                attempt_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id TEXT NOT NULL,
+                question_id TEXT NOT NULL,
+                selected_answer TEXT NOT NULL,
+                is_correct INTEGER NOT NULL,
+                response_time_sec REAL NOT NULL,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )
+            """
+        )
+        conn.execute("DELETE FROM question_attempts")
+        conn.executemany(
+            """
+            INSERT INTO question_attempts
+                (user_id, question_id, selected_answer, is_correct,
+                 response_time_sec, created_at)
+            VALUES (?, ?, ?, ?, ?, ?)
+            """,
+            [
+                (
+                    row["user_id"], row["question_id"], row["selected_answer"],
+                    int(row["is_correct"]),
+                    float(row.get("response_time_sec") or 0.0),
+                    row["attempted_at"],
+                )
+                for row in question_rows
+            ],
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+
 def users_payload(config: dict):
     roster = learner_usernames()
+    sync_durable_history(config, questions=False)
     db = ppath(config, "vocab_db", "bahasa_book1_2.db")
     if not db.exists():
         return [
@@ -1007,6 +1172,7 @@ def make_vocab_question(config: dict, book=None, chapter=None, quiz_type="meanin
 
 
 def make_adaptive_question(config: dict, user_id: str, book=None, chapter=None):
+    sync_durable_history(config, questions=False)
     brain = get_brain()
     if brain is None:
         raise RuntimeError(_BRAIN_ERROR or "Brain unavailable")
@@ -1263,6 +1429,18 @@ def log_knowledge_attempt(config: dict, payload: dict):
         if row is None:
             raise ValueError("Question was not found in the question bank.")
         correct = answer == row["correct_answer"]
+        _require_durable_history()
+        if supabase_configured():
+            _supabase_insert(
+                "question_attempts",
+                {
+                    "user_id": user_id,
+                    "question_id": question_id,
+                    "selected_answer": answer,
+                    "is_correct": correct,
+                    "response_time_sec": response_time,
+                },
+            )
         conn.execute(
             """
             INSERT INTO question_attempts
@@ -1296,6 +1474,19 @@ def log_attempt(config: dict, payload: dict):
         raise ValueError("user_id is required")
     if word_id is None:
         raise ValueError("word_id is required")
+
+    _require_durable_history()
+    if supabase_configured():
+        _supabase_insert(
+            "user_attempts",
+            {
+                "user_id": user_id,
+                "word_id": int(word_id),
+                "is_correct": is_correct,
+                "response_time_sec": response_time,
+                "quiz_type": quiz_type,
+            },
+        )
 
     if brain is not None:
         brain.log_attempt(
@@ -1344,6 +1535,7 @@ def log_attempt(config: dict, payload: dict):
 # ---------------------------------------------------------------------
 
 def run_trainer(config: dict, payload: dict):
+    sync_durable_history(config)
     trainer = ppath(config, "trainer_file", "AI_Trainer.py")
     if not trainer.exists():
         raise FileNotFoundError(f"Trainer not found: {trainer}")
@@ -1442,6 +1634,7 @@ def run_trainer(config: dict, payload: dict):
 
 
 def new_attempts_since_training(config: dict, user_id: str) -> int:
+    sync_durable_history(config, questions=False)
     db = ppath(config, "vocab_db", "bahasa_book1_2.db")
     if not db.exists():
         raise FileNotFoundError(f"Vocabulary DB not found: {db}")
@@ -1658,6 +1851,10 @@ class AppHandler(BaseHTTPRequestHandler):
                     {
                         "ok": True,
                         "app": config.get("app", {}),
+                        "learner_history": {
+                            "store": "supabase" if supabase_configured() else "sqlite",
+                            "durable": supabase_configured() or not IS_VERCEL,
+                        },
                         "main": {
                             "available": MAIN_FILE.is_file(),
                             "path": str(MAIN_FILE),
