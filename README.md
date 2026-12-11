@@ -29,8 +29,10 @@ For a deployed or shared installation, set `ADMIN_PASSWORD`, `LEARNER_PASSWORD`,
 3. In Supabase, create a project and run [`supabase/schema.sql`](supabase/schema.sql)
    once in the SQL Editor.
 4. In Vercel Project Settings → Environment Variables, add `SUPABASE_URL` and
-   `SUPABASE_SERVICE_ROLE_KEY`. Find both under Supabase Project Settings → API.
-   The service-role key is server-only and must never be added to browser code.
+   `SUPABASE_SECRET_KEY`. Find the URL in the project's Connect dialog and the
+   `sb_secret_...` key under Supabase Settings → API Keys. The secret key is
+   server-only and must never be added to browser code. The legacy
+   `SUPABASE_SERVICE_ROLE_KEY` variable remains supported for older projects.
 5. Add `GEMINI_API_KEY` as a Secret if Gemini features are needed.
 6. Also add strong `ADMIN_PASSWORD`, `LEARNER_PASSWORD`, and `SESSION_SECRET` values.
 7. Deploy or redeploy the project.
