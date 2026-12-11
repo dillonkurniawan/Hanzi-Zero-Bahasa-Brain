@@ -26,14 +26,21 @@ For a deployed or shared installation, set `ADMIN_PASSWORD`, `LEARNER_PASSWORD`,
 
 1. Import this GitHub repository into Vercel.
 2. Leave the framework preset as **Other**; `vercel.json` supplies the routing.
-3. In Project Settings → Environment Variables, add `GEMINI_API_KEY` as a Secret.
-4. Also add strong `ADMIN_PASSWORD`, `LEARNER_PASSWORD`, and `SESSION_SECRET` values.
-5. Deploy or redeploy the project.
+3. In Supabase, create a project and run [`supabase/schema.sql`](supabase/schema.sql)
+   once in the SQL Editor.
+4. In Vercel Project Settings → Environment Variables, add `SUPABASE_URL` and
+   `SUPABASE_SERVICE_ROLE_KEY`. Find both under Supabase Project Settings → API.
+   The service-role key is server-only and must never be added to browser code.
+5. Add `GEMINI_API_KEY` as a Secret if Gemini features are needed.
+6. Also add strong `ADMIN_PASSWORD`, `LEARNER_PASSWORD`, and `SESSION_SECRET` values.
+7. Deploy or redeploy the project.
 
 The development passwords are deliberately disabled on Vercel. Login remains
 locked until the Vercel password variables above are configured.
 
-Vercel rebuilds clean SQLite databases from the published CSV sources inside
-the function's temporary writable directory. This makes the learning app run,
-but attempts and trained models are temporary and may reset after a cold start.
-Use an external PostgreSQL database for permanent multi-user records.
+Vercel rebuilds clean SQLite reference databases from the published CSV sources
+inside the function's temporary writable directory. Learner vocabulary and
+knowledge attempts are written to Supabase and synchronized into each function
+instance for adaptive practice, admin performance, and ML training. If the two
+Supabase variables are absent, Vercel rejects attempt writes instead of falsely
+reporting that temporary data was saved. Trained model files remain temporary.
