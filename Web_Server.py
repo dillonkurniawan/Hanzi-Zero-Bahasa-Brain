@@ -529,7 +529,10 @@ def get_words_columns(conn) -> set[str]:
 def supabase_configured() -> bool:
     return bool(
         os.getenv("SUPABASE_URL", "").strip()
-        and os.getenv("SUPABASE_SERVICE_ROLE_KEY", "").strip()
+        and (
+            os.getenv("SUPABASE_SECRET_KEY", "").strip()
+            or os.getenv("SUPABASE_SERVICE_ROLE_KEY", "").strip()
+        )
     )
 
 
@@ -537,22 +540,25 @@ def _require_durable_history() -> None:
     if IS_VERCEL and not supabase_configured():
         raise RuntimeError(
             "Learner history is not configured. Add SUPABASE_URL and "
-            "SUPABASE_SERVICE_ROLE_KEY to the Vercel environment."
+            "SUPABASE_SECRET_KEY to the Vercel environment."
         )
 
 
 def _supabase_request(method: str, table: str, *, payload=None, headers=None):
     base_url = os.getenv("SUPABASE_URL", "").strip().rstrip("/")
-    service_key = os.getenv("SUPABASE_SERVICE_ROLE_KEY", "").strip()
-    if not base_url or not service_key:
+    secret_key = os.getenv("SUPABASE_SECRET_KEY", "").strip()
+    legacy_service_key = os.getenv("SUPABASE_SERVICE_ROLE_KEY", "").strip()
+    api_key = secret_key or legacy_service_key
+    if not base_url or not api_key:
         raise RuntimeError("Supabase learner-history credentials are missing.")
 
     request_headers = {
-        "apikey": service_key,
-        "Authorization": f"Bearer {service_key}",
+        "apikey": api_key,
         "Content-Type": "application/json",
         **(headers or {}),
     }
+    if legacy_service_key and not secret_key:
+        request_headers["Authorization"] = f"Bearer {legacy_service_key}"
     body = None if payload is None else json.dumps(payload).encode("utf-8")
     request = urllib.request.Request(
         f"{base_url}/rest/v1/{table}",
