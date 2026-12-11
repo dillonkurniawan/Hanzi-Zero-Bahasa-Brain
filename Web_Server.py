@@ -824,13 +824,15 @@ def reading_material_grammar(config: dict, material: dict):
         active_lesson = None
         grammar = []
         for row in rows:
-            if row["book"] is not None:
-                next_book = int(row["book"])
+            raw_book = str(row["book"] or "").strip()
+            raw_lesson = str(row["lesson"] or "").strip()
+            if raw_book:
+                next_book = int(raw_book)
                 if next_book != active_book:
                     active_lesson = None
                 active_book = next_book
-            if row["lesson"] is not None:
-                active_lesson = int(row["lesson"])
+            if raw_lesson:
+                active_lesson = int(raw_lesson)
             if (
                 active_book == material["book"]
                 and active_lesson == material["chapter"]
@@ -1401,11 +1403,22 @@ def run_trainer(config: dict, payload: dict):
     if llm_report:
         command.append("--llm-report")
 
+    # Vercel exposes bundled dependencies through entries added to sys.path.
+    # A child Python process does not reliably inherit those entries unless
+    # they are explicitly passed through PYTHONPATH.
+    process_env = os.environ.copy()
+    inherited_pythonpath = process_env.get("PYTHONPATH", "").split(os.pathsep)
+    python_paths = list(dict.fromkeys(
+        str(path) for path in [*sys.path, *inherited_pythonpath] if path
+    ))
+    process_env["PYTHONPATH"] = os.pathsep.join(python_paths)
+
     proc = subprocess.run(
         command,
         cwd=str(PROJECT_DIR),
         text=True,
         capture_output=True,
+        env=process_env,
     )
 
     if proc.returncode == 0:
