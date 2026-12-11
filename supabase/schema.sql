@@ -36,5 +36,14 @@ create index if not exists question_attempts_user_time_idx
 alter table public.user_attempts enable row level security;
 alter table public.question_attempts enable row level security;
 
--- No browser/anonymous policies are created. Only the server-side service-role
--- key can read or write these tables.
+-- API keys still need PostgreSQL table privileges. Keep browser roles locked
+-- out and grant the server-side service role only the operations the app uses.
+revoke all on table public.user_attempts from anon, authenticated;
+revoke all on table public.question_attempts from anon, authenticated;
+
+grant usage on schema public to service_role;
+grant select, insert on table public.user_attempts to service_role;
+grant select, insert on table public.question_attempts to service_role;
+
+-- No browser/anonymous policies are created. Only the server-side secret or
+-- legacy service-role key can read or write these tables.
