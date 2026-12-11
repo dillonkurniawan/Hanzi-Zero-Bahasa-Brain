@@ -88,7 +88,7 @@ class SupabasePersistenceTests(unittest.TestCase):
             ), patch.object(Web_Server, "get_brain", return_value=None):
                 os.environ.pop("SUPABASE_URL", None)
                 os.environ.pop("SUPABASE_SERVICE_ROLE_KEY", None)
-                with self.assertRaisesRegex(RuntimeError, "SUPABASE_URL"):
+                with self.assertRaisesRegex(RuntimeError, "SUPABASE_SECRET_KEY"):
                     Web_Server.log_attempt(config, {
                         "user_id": "user001", "word_id": 1,
                         "is_correct": True, "response_time_sec": 2.0,
